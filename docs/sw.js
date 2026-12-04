@@ -2,8 +2,8 @@ import { SPOTS, spotById } from "./js/spots.js";
 import { buildHours, nowIndex } from "./js/forecast.js";
 import { findAlerts, alertText } from "./js/alerts.js";
 
-const VERSION = "surfai-v1";
-const SHELL = ["./", "./index.html", "./css/app.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./js/app.js", "./js/spots.js", "./js/scoring.js", "./js/forecast.js", "./js/store.js", "./js/ai.js", "./js/alerts.js", "./js/chart.js", "./js/ui-util.js", "./js/ui-home.js", "./js/ui-spot.js", "./js/ui-ai.js", "./js/ui-map.js", "./js/ui-settings.js"];
+const VERSION = "surfai-v2";
+const SHELL = ["./", "./index.html", "./css/app.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./js/app.js", "./js/spots.js", "./js/scoring.js", "./js/forecast.js", "./js/store.js", "./js/ai.js", "./js/alerts.js", "./js/chart.js", "./js/ui-util.js", "./js/ui-home.js", "./js/ui-almeria.js", "./js/ui-spot.js", "./js/ui-ai.js", "./js/ui-map.js", "./js/ui-settings.js"];
 const CDN = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 
 self.addEventListener("install", (ev) => {

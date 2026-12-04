@@ -1,6 +1,6 @@
 # 🌊 SurfAI España
 
-Predicción de olas para **33 spots de España** (País Vasco, Cantabria, Asturias, Galicia, Andalucía, Mediterráneo y Canarias). Funciona como Windy, Wisuki o Surfline, y además tiene **IA que mira las cámaras y lee lo que se dice en internet** en tiempo real.
+Predicción de olas para **41 spots de España** (País Vasco, Cantabria, Asturias, Galicia, Andalucía, **sección especializada de Almería**, Mediterráneo y Canarias). Funciona como Windy, Wisuki o Surfline, y además tiene **IA que mira las cámaras y lee lo que se dice en internet** en tiempo real.
 
 👉 **Abrir la app:** https://enjerr.github.io/byox-surf-ai/
 
@@ -13,6 +13,7 @@ Predicción de olas para **33 spots de España** (País Vasco, Cantabria, Asturi
 | Puntuación 0-10 | Tamaño ideal del spot × periodo × viento (terral/lateral/de mar) × marea |
 | Confianza % | Cuánto discrepan los modelos entre sí |
 | Mapa tipo Windy | Capas de olas y viento animadas a 72 h, con los spots coloreados por puntuación |
+| Sección Almería | Vista dedicada (`#/almeria`) con **Almerimar, El Zapillo, El Río, Costacabana, Torregarcía, Los Genoveses, El Playazo y Mojácar**, detección Poniente/Levante, comparativa y parte IA |
 | Gráfica hora a hora | Hasta 10 días de olas y 16 de viento, con mareas, noche y rango entre modelos |
 | Mareas | Pleamares y bajamares estimadas (orientativas) |
 | 📷 IA de cámaras | Gemini analiza una webcam (YouTube en directo, imagen o captura): altura, calidad, viento y gente |
