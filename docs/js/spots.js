@@ -1,4 +1,4 @@
-export const REGIONS = ["País Vasco", "Cantabria", "Asturias", "Galicia", "Andalucía", "Mediterráneo", "Canarias"];
+export const REGIONS = ["País Vasco", "Cantabria", "Asturias", "Galicia", "Andalucía", "Almería", "Mediterráneo", "Canarias"];
 
 const S = (id, name, region, lat, lon, facing, opts = {}) => ({
   id,
@@ -13,7 +13,11 @@ const S = (id, name, region, lat, lon, facing, opts = {}) => ({
   tide: opts.tide ?? "any",
   type: opts.type ?? "Beach break",
   level: opts.level ?? "Todos",
-  amp: opts.amp ?? 1
+  amp: opts.amp ?? 1,
+  zone: opts.zone ?? null,
+  bestSwell: opts.bestSwell ?? null,
+  bestWind: opts.bestWind ?? null,
+  notes: opts.notes ?? null
 });
 
 export const SPOTS = [
@@ -39,6 +43,14 @@ export const SPOTS = [
   S("barrosa", "La Barrosa", "Andalucía", 36.380, -6.185, 250, { minH: 0.5, maxH: 1.8 }),
   S("lances", "Los Lances (Tarifa)", "Andalucía", 36.030, -5.630, 210, { minH: 0.5, maxH: 1.8 }),
   S("matalascanas", "Matalascañas", "Andalucía", 36.990, -6.540, 210, { minH: 0.4, maxH: 1.6 }),
+  S("almerimar", "Almerimar", "Almería", 36.695, -2.798, 205, { window: 75, minH: 0.4, maxH: 1.8, amp: 1.1, type: "Beach break / Espigón", zone: "Poniente / Bahía", bestSwell: "O / SO (Poniente) y SE", bestWind: "N / NE", notes: "Espigones que ordenan el poniente; recoge algo de levante en la zona este." }),
+  S("zapillo", "El Zapillo", "Almería", 36.824, -2.456, 205, { window: 70, minH: 0.4, maxH: 1.6, amp: 1.1, type: "Beach break urbano", zone: "Poniente / Bahía", bestSwell: "SO / S y Levante cruzado", bestWind: "N / NNE", notes: "Playa urbana de Almería con varios picos junto a los espigones del paseo marítimo." }),
+  S("elrio", "El Río", "Almería", 36.817, -2.426, 200, { window: 70, minH: 0.45, maxH: 1.8, amp: 1.1, type: "Desembocadura / Barra", level: "Intermedio", zone: "Poniente / Bahía", bestSwell: "SO / S (Poniente y Sur)", bestWind: "N / NNE", notes: "Desembocadura del río Andarax: bancos de arena con picos potentes con mar de sur/suroeste." }),
+  S("costacabana", "Costacabana", "Almería", 36.820, -2.382, 195, { window: 75, minH: 0.4, maxH: 1.7, amp: 1.1, type: "Beach break / Espigones", zone: "Poniente / Bahía", bestSwell: "SO / S / SE", bestWind: "N / NO", notes: "Recoge bien poniente y colas de levante con varios picos repartidos." }),
+  S("torregarcia", "Torregarcía", "Almería", 36.826, -2.295, 210, { window: 70, minH: 0.45, maxH: 1.8, amp: 1.1, type: "Beach break abierto", zone: "Poniente / Bahía", bestSwell: "O / SO (Poniente)", bestWind: "NE / N", notes: "Playa abierta en la entrada de Cabo de Gata; muy consistente con poniente." }),
+  S("genoveses", "Los Genoveses", "Almería", 36.743, -2.118, 135, { window: 65, minH: 0.45, maxH: 1.8, amp: 1.1, type: "Bahía / Beach break", zone: "Levante / Cabo de Gata", bestSwell: "E / SE / S (Levante)", bestWind: "O / NO (Poniente)", notes: "Bahía virgen en San José; olas limpias con levante y terral perfecto con poniente." }),
+  S("playazo", "El Playazo", "Almería", 36.859, -2.005, 110, { window: 65, minH: 0.45, maxH: 1.8, amp: 1.1, type: "Beach break / Cala", zone: "Levante / Cabo de Gata", bestSwell: "E / NE / SE (Levante)", bestWind: "O / ONO (Poniente)", notes: "Rodalquilar: refugio clave cuando sopla poniente fuerte en la bahía y entra mar de levante." }),
+  S("mojacar", "Mojácar", "Almería", 37.136, -1.825, 105, { window: 70, minH: 0.4, maxH: 1.8, amp: 1.1, type: "Beach break", zone: "Levante / Cabo de Gata", bestSwell: "E / NE / SE (Levante)", bestWind: "O / NO (Poniente)", notes: "Levante almeriense: picos consistentes con borrascas mediterráneas de levante y gregal." }),
   S("barceloneta", "Barceloneta (Barcelona)", "Mediterráneo", 41.378, 2.192, 135, { minH: 0.4, maxH: 1.6, amp: 1.1 }),
   S("pals", "Platja de Pals", "Mediterráneo", 42.003, 3.205, 95, { minH: 0.4, maxH: 1.6, amp: 1.1 }),
   S("saler", "El Saler (Valencia)", "Mediterráneo", 39.355, -0.315, 95, { minH: 0.4, maxH: 1.6, amp: 1.1 }),
@@ -54,6 +66,10 @@ export const SPOTS = [
 
 export function spotById(id) {
   return SPOTS.find((s) => s.id === id) || null;
+}
+
+export function almeriaSpots() {
+  return SPOTS.filter((s) => s.region === "Almería");
 }
 
 export function camSearchLinks(spot) {
