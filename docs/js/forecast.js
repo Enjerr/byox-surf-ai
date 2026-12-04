@@ -185,7 +185,7 @@ export async function loadSpotRaw(spot, { force = false } = {}) {
 }
 
 export async function loadOverview(spots) {
-  const key = "fc:overview";
+  const key = `fc:overview:${spots.length}`;
   const cached = cacheGet(key);
   if (cached && Date.now() - cached.at < TTL) return cached.data;
   const lat = spots.map((s) => s.lat).join(",");
