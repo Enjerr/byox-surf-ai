@@ -1,0 +1,74 @@
+import { load } from "./store.js";
+import { renderHome } from "./ui-home.js";
+import { renderSpot } from "./ui-spot.js";
+import { renderMap } from "./ui-map.js";
+import { renderAlerts, renderSettings, checkAlerts } from "./ui-settings.js";
+import { $, setActiveNav } from "./ui-util.js";
+
+const view = $("#view");
+
+async function route() {
+  const hash = location.hash.replace(/^#\/?/, "");
+  const [page, arg] = hash.split("/");
+  window.scrollTo(0, 0);
+  if (page === "spot" && arg) {
+    setActiveNav("home");
+    await renderSpot(view, decodeURIComponent(arg));
+  } else if (page === "mapa") {
+    setActiveNav("map");
+    await renderMap(view);
+  } else if (page === "alertas") {
+    setActiveNav("alerts");
+    await renderAlerts(view);
+  } else if (page === "ajustes") {
+    setActiveNav("settings");
+    renderSettings(view);
+  } else {
+    setActiveNav("home");
+    await renderHome(view);
+  }
+  syncConfig();
+}
+
+export async function syncConfig() {
+  try {
+    const s = load();
+    const c = await caches.open("surfai-config");
+    const prev = await c.match("./__config").then((r) => (r ? r.json() : {})).catch(() => ({}));
+    const cfg = { enabled: s.alerts.enabled, threshold: s.alerts.threshold, favorites: s.favorites, calib: s.calib, lastNotified: { ...(prev.lastNotified || {}), ...s.alerts.lastNotified } };
+    await c.put("./__config", new Response(JSON.stringify(cfg), { headers: { "Content-Type": "application/json" } }));
+  } catch {
+  }
+}
+
+function netBanner() {
+  const b = $("#net-banner");
+  b.hidden = navigator.onLine;
+  b.textContent = "Sin conexión: mostrando la última previsión guardada.";
+}
+
+let deferred = null;
+addEventListener("beforeinstallprompt", (ev) => {
+  ev.preventDefault();
+  deferred = ev;
+  $("#install-btn").hidden = false;
+});
+$("#install-btn").onclick = async () => {
+  if (!deferred) return;
+  deferred.prompt();
+  await deferred.userChoice;
+  deferred = null;
+  $("#install-btn").hidden = true;
+};
+
+addEventListener("hashchange", route);
+addEventListener("online", netBanner);
+addEventListener("offline", netBanner);
+netBanner();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js", { type: "module", scope: "./" }).catch(() => null);
+}
+
+route().then(() => checkAlerts().catch(() => null)).then(syncConfig);
+setInterval(() => checkAlerts().catch(() => null).then(syncConfig), 30 * 60000);
