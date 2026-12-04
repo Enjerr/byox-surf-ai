@@ -1,0 +1,12 @@
+{
+  "name": "byox-surf-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SurfAI España: predicción de olas multi-modelo con IA que analiza cámaras y opiniones en tiempo real",
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node scripts/check.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  }
+}
