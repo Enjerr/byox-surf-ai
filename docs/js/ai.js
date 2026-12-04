@@ -184,3 +184,21 @@ export function youtubeId(url) {
   const m = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/))([\w-]{11})/);
   return m ? m[1] : null;
 }
+
+export async function almeriaBriefing(settings, entries, today = new Date().toISOString().slice(0, 10)) {
+  const f = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d));
+  const summaryLines = entries.map((e) => {
+    const h = e.hours[e.nowIdx];
+    return `- ${e.spot.name} (${e.spot.zone}): ${f(h?.surfH)} m, ${f(h?.swellT, 0)} s ${dirName(h?.swellDir)}, viento ${f(h?.windSpeed, 0)} km/h ${dirName(h?.windDirection)} (${h?.wind || "—"}), nota ${f(h?.score)}/10`;
+  }).join("\n");
+  const prompt = `Hoy es ${today}. Eres un surfista local experto de Almería.
+Datos actuales de los 8 spots de Almería (Poniente/Bahía vs Levante/Cabo de Gata):
+${summaryLines}
+
+Busca en internet partes recientes de surf/viento en Almería, escuelas locales, webcams o avisos costeros de AEMET (últimas 48 h) y responde en español de forma directa:
+1) Dónde ir hoy/ahora mismo entre Almerimar, El Zapillo, El Río, Costacabana, Torregarcía, Los Genoveses, El Playazo y Mojácar según entre Poniente o Levante (y dónde estará más limpio).
+2) Opiniones, reportes locales o avisos recientes si los hay (indicando antigüedad; si no hay reportes recientes, dilo claro).
+3) Consejo práctico de tabla/neopreno o franja horaria.`;
+  const res = await callGemini({ ...settings, parts: [{ text: prompt }], tools: [{ google_search: {} }] });
+  return { summary: res.text.trim(), sources: res.sources, searchEntry: res.searchEntry, queries: res.queries };
+}
