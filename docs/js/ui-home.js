@@ -1,4 +1,4 @@
-import { REGIONS } from "./spots.js";
+import { REGIONS, SPOTS } from "./spots.js";
 import { bestWindows, dirName } from "./scoring.js";
 import { load, update, toggleFavorite } from "./store.js";
 import { $, $$, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel } from "./ui-util.js";
@@ -31,7 +31,10 @@ function card(entry, fav) {
 export async function renderHome(view) {
   const st = load();
   view.innerHTML = `<h1>¿Dónde hay olas hoy?</h1>
-    <div id="top-picks" class="grid cols"><div class="loading">Analizando ${"33"} spots con modelos de oleaje y viento…</div></div>
+    <div id="top-picks" class="grid cols"><div class="loading">Analizando ${SPOTS.length} spots con modelos de oleaje y viento…</div></div>
+    <a class="card spot-card ai-box" href="#/almeria" style="margin-top:12px">
+      <div class="row"><span class="pill" style="border-color:#22d3ee;color:#22d3ee">☀️ Especial Almería</span><b class="grow">Almerimar, El Zapillo, El Río, Costacabana, Torregarcía, Los Genoveses, El Playazo y Mojácar</b><span class="small">Poniente vs Levante →</span></div>
+    </a>
     <div class="row" style="margin:18px 0 10px"><h2 class="grow" style="margin:0">Todos los spots</h2><input id="q" type="text" placeholder="Buscar spot…" style="max-width:220px" /></div>
     <div class="chips" id="regions">${["Todas", "Favoritos", ...REGIONS].map((r) => `<button class="chip${st.region === r ? " on" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
     <div id="spot-list" class="grid cols" style="margin-top:12px"></div>`;

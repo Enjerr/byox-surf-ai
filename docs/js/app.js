@@ -1,5 +1,6 @@
 import { load } from "./store.js";
 import { renderHome } from "./ui-home.js";
+import { renderAlmeria } from "./ui-almeria.js";
 import { renderSpot } from "./ui-spot.js";
 import { renderMap } from "./ui-map.js";
 import { renderAlerts, renderSettings, checkAlerts } from "./ui-settings.js";
@@ -14,6 +15,9 @@ async function route() {
   if (page === "spot" && arg) {
     setActiveNav("home");
     await renderSpot(view, decodeURIComponent(arg));
+  } else if (page === "almeria") {
+    setActiveNav("almeria");
+    await renderAlmeria(view);
   } else if (page === "mapa") {
     setActiveNav("map");
     await renderMap(view);
