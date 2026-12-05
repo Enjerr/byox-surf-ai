@@ -3,6 +3,10 @@ const KEY = "surfai:v1";
 const DEFAULTS = {
   apiKey: "",
   model: "gemini-2.5-flash",
+  googleClientId: "",
+  requireLogin: false,
+  user: null,
+  mapStyle: "streets",
   favorites: ["zarautz", "somo", "razo", "palmar", "famara"],
   calib: {},
   cams: {},
