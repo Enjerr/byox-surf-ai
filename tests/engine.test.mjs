@@ -4,7 +4,8 @@ import { angDiff, exposure, breakingHeight, windKind, windQuality, scoreHour, ti
 import { buildHours, modelSeries, circularMean, nowIndex } from "../docs/js/forecast.js";
 import { extractJson, fuseVerdict, normalizeCam, youtubeId } from "../docs/js/ai.js";
 import { findAlerts } from "../docs/js/alerts.js";
-import { SPOTS, spotById } from "../docs/js/spots.js";
+import { SPOTS, spotById, almeriaSpots } from "../docs/js/spots.js";
+import { detectAlmeriaRegime } from "../docs/js/ui-almeria.js";
 
 const spot = spotById("zarautz");
 
@@ -157,4 +158,23 @@ test("catálogo de spots válido", () => {
     assert.ok(s.lat > 27 && s.lat < 44.5 && s.lon > -19 && s.lon < 4.5, s.id);
     assert.ok(s.facing >= 0 && s.facing < 360 && s.minH < s.maxH, s.id);
   }
+});
+
+test("sección Almería: 8 spots completos, física Poniente/Levante y régimen", () => {
+  const alm = almeriaSpots();
+  assert.equal(alm.length, 8);
+  for (const id of ["almerimar", "zapillo", "elrio", "costacabana", "torregarcia", "playazo", "genoveses", "mojacar"]) {
+    const s = spotById(id);
+    assert.ok(s && s.region === "Almería", id);
+    assert.ok(s.zone && s.bestSwell && s.bestWind, id);
+    assert.ok(s.lat >= 36.5 && s.lat <= 37.3 && s.lon >= -3.0 && s.lon <= -1.7, id);
+  }
+  const swSwell = { swellH: 1.0, swellT: 8, swellDir: 215, windSpeed: 10, windDirection: 10 };
+  assert.ok(scoreHour(swSwell, spotById("torregarcia")).score > scoreHour(swSwell, spotById("playazo")).score);
+  const levSwell = { swellH: 1.1, swellT: 8, swellDir: 100, windSpeed: 12, windDirection: 280 };
+  assert.ok(scoreHour(levSwell, spotById("playazo")).score > scoreHour(levSwell, spotById("almerimar")).score);
+  const rLev = detectAlmeriaRegime([{ nowIdx: 0, hours: [{ windSpeed: 18, windDirection: 95 }] }]);
+  assert.match(rLev.regime, /Levante/);
+  const rPon = detectAlmeriaRegime([{ nowIdx: 0, hours: [{ windSpeed: 20, windDirection: 265 }] }]);
+  assert.match(rPon.regime, /Poniente/);
 });
