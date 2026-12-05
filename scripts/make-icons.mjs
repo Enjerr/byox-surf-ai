@@ -22,6 +22,11 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
+const mix = (a, b, t) => {
+  const q = Math.round(t * 12) / 12;
+  return [Math.round(a[0] + (b[0] - a[0]) * q), Math.round(a[1] + (b[1] - a[1]) * q), Math.round(a[2] + (b[2] - a[2]) * q)];
+};
+
 export function render(size) {
   const raw = Buffer.alloc((size * 3 + 1) * size);
   for (let y = 0; y < size; y++) {
@@ -29,14 +34,14 @@ export function render(size) {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const v = y / size;
-      let c = v < 0.5 ? [8, 145, 178] : [14, 116, 144];
-      const sx = u - 0.74;
-      const sy = v - 0.26;
-      if (sx * sx + sy * sy < 0.0085) c = [253, 230, 138];
-      const crest = 0.62 - 0.2 * Math.exp(-((u - 0.42) ** 2) / 0.03);
-      if (v > crest) c = [230, 241, 251];
-      const sea = 0.8;
-      if (v > sea) c = [34, 211, 238];
+      let c = mix([4, 20, 38], [8, 145, 178], Math.min(1, (u + v) * 0.55));
+      const d = Math.hypot(u - 0.76, v - 0.23);
+      if (d < 0.38) c = mix(c, [56, 189, 248], (1 - d / 0.38) * 0.35);
+      if (d < 0.08) c = [254, 240, 138];
+      const crest = 0.65 - 0.24 * Math.exp(-((u - 0.42) ** 2) / 0.028);
+      if (v > crest && v <= 0.78) c = mix([240, 249, 255], [56, 189, 248], (v - crest) * 2.2);
+      const sea = 0.78 + 0.025 * Math.sin(u * Math.PI * 5);
+      if (v > sea) c = mix([14, 165, 233], [34, 211, 238], u);
       const o = y * (size * 3 + 1) + 1 + x * 3;
       raw[o] = c[0];
       raw[o + 1] = c[1];
