@@ -1,6 +1,7 @@
 import { SPOTS } from "./spots.js";
 import { load, update, save } from "./store.js";
 import { findAlerts, alertText, ensurePermission, notify, registerBackgroundSync } from "./alerts.js";
+import { mountGoogleButton, renderAuthSlot, signOut } from "./auth.js";
 import { $, esc, getOverview } from "./ui-util.js";
 
 export async function checkAlerts({ silent = false } = {}) {
@@ -103,19 +104,37 @@ export function renderSettings(view) {
         <div class="row" style="margin-top:10px"><button class="btn primary" id="save">Guardar</button><button class="btn" id="clear">Borrar clave</button><span id="msg" class="small muted"></span></div>
       </section>
       <section class="card">
-        <h2>Cómo calculamos la previsión</h2>
-        <ul class="small">
-          <li><b>Oleaje:</b> Météo-France MFWAM, ECMWF WAM y NOAA GFS-Wave (Open-Meteo), hasta ~10 días.</li>
-          <li><b>Viento:</b> media de ECMWF IFS, DWD ICON, NOAA GFS y Météo-France ARPEGE/AROME, hasta 16 días.</li>
-          <li><b>Altura en rompiente:</b> fórmula de Komar-Gaughan con el periodo, corregida por la orientación de cada playa respecto al mar de fondo.</li>
-          <li><b>Puntuación 0-10:</b> tamaño ideal del spot × periodo × viento (terral/lateral/de mar) × marea.</li>
-          <li><b>Confianza:</b> según cuánto discrepan los modelos entre sí.</li>
-          <li><b>IA:</b> cámara + opiniones se fusionan con el modelo, y la calibración aprende de cada spot.</li>
-        </ul>
-        <h3>Datos locales</h3>
-        <button class="btn small" id="wipe">Borrar caché de previsiones</button>
+        <h2>👤 Cuenta de Google</h2>
+        ${st.user ? `<div class="row" style="margin-bottom:10px">${st.user.picture ? `<img src="${esc(st.user.picture)}" alt="" width="40" height="40" style="border-radius:50%" referrerpolicy="no-referrer" />` : ""}<div><b>${esc(st.user.name)}</b><div class="small muted">${esc(st.user.email)}</div></div><button class="btn small" id="g-out" style="margin-left:auto">Cerrar sesión</button></div>` : `<div id="g-btn" style="margin:8px 0"></div>`}
+        <p class="small muted">Para activar el inicio de sesión real con Google en GitHub Pages crea un <b>OAuth 2.0 Client ID</b> (Aplicación web) en <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud</a> con origen autorizado <code>${esc(location.origin)}</code>.</p>
+        <label for="g-cid">Google OAuth Client ID</label><input id="g-cid" type="text" value="${esc(st.googleClientId)}" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        <label><input type="checkbox" id="g-req" ${st.requireLogin ? "checked" : ""} style="width:auto" /> Exigir inicio de sesión con Google al abrir la app</label>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="g-save">Guardar Google</button><span id="g-msg" class="small muted"></span></div>
       </section>
-    </div>`;
+    </div>
+    <section class="card" style="margin-top:12px">
+      <h2>Cómo calculamos la previsión</h2>
+      <ul class="small">
+        <li><b>Oleaje:</b> Météo-France MFWAM, ECMWF WAM y NOAA GFS-Wave (Open-Meteo), hasta ~10 días.</li>
+        <li><b>Viento:</b> media de ECMWF IFS, DWD ICON, NOAA GFS y Météo-France ARPEGE/AROME, hasta 16 días.</li>
+        <li><b>Altura en rompiente:</b> fórmula de Komar-Gaughan con el periodo, corregida por la orientación de cada playa respecto al mar de fondo.</li>
+        <li><b>Puntuación 0-10:</b> tamaño ideal del spot × periodo × viento (terral/lateral/de mar) × marea.</li>
+        <li><b>Confianza:</b> según cuánto discrepan los modelos entre sí.</li>
+        <li><b>IA:</b> cámara + opiniones se fusionan con el modelo, y la calibración aprende de cada spot.</li>
+      </ul>
+      <button class="btn small" id="wipe">Borrar caché de previsiones</button>
+    </section>`;
+  if (!st.user) mountGoogleButton($("#g-btn", view), () => renderSettings(view));
+  else $("#g-out", view).onclick = () => {
+    signOut();
+    renderSettings(view);
+  };
+  $("#g-save", view).onclick = () => {
+    update({ googleClientId: $("#g-cid", view).value.trim(), requireLogin: $("#g-req", view).checked });
+    renderAuthSlot();
+    renderSettings(view);
+    $("#g-msg", view).textContent = "Guardado ✅";
+  };
   $("#save", view).onclick = () => {
     update({ apiKey: $("#key", view).value.trim(), model: $("#model", view).value.trim() || "gemini-2.5-flash" });
     $("#msg", view).textContent = "Guardado ✅";
