@@ -6,6 +6,8 @@ import { extractJson, fuseVerdict, normalizeCam, youtubeId } from "../docs/js/ai
 import { findAlerts } from "../docs/js/alerts.js";
 import { SPOTS, spotById, almeriaSpots } from "../docs/js/spots.js";
 import { detectAlmeriaRegime } from "../docs/js/ui-almeria.js";
+import { _reset } from "../docs/js/store.js";
+import { ensureWallet, claimLoginAndDaily, confirmSpotWaves, submitPrediction, verifyLedger, buildNeobankExport } from "../docs/js/crypto.js";
 
 const spot = spotById("zarautz");
 
@@ -177,4 +179,34 @@ test("sección Almería: 8 spots completos, física Poniente/Levante y régimen"
   assert.match(rLev.regime, /Levante/);
   const rPon = detectAlmeriaRegime([{ nowIdx: 0, hours: [{ windSpeed: 20, windDirection: 265 }] }]);
   assert.match(rPon.regime, /Poniente/);
+});
+
+test("SurfCoin RSA-2048/4096: bienvenida +15, diario +1, confirmación +50/+5 lvl, predicción exponencial y verificación", async () => {
+  _reset();
+  const user = { sub: "u-test-1", email: "surf@test.es", name: "Tester" };
+  await ensureWallet(user, 2048);
+  const d1 = await claimLoginAndDaily(user, "2026-12-06");
+  assert.equal(d1.wallet.balance, 16);
+  assert.equal(d1.wallet.level, 1);
+  const d1Again = await claimLoginAndDaily(user, "2026-12-06");
+  assert.equal(d1Again.minted.length, 0);
+  const conf = await confirmSpotWaves(user, spotById("genoveses"), { observedM: 1.0, referenceM: 1.0 });
+  assert.equal(conf.ok, true);
+  assert.equal(conf.reward, 50);
+  assert.equal(conf.wallet.level, 6);
+  const p1 = await submitPrediction(user, spotById("genoveses"), { reportedM: 1.2, referenceM: 1.1 });
+  const p2 = await submitPrediction(user, spotById("genoveses"), { reportedM: 1.4, referenceM: 1.3 });
+  assert.equal(p1.ok, true);
+  assert.ok(p2.reward > p1.reward, `exponencial ${p2.reward} > ${p1.reward}`);
+  assert.equal(p2.wallet.level, 12);
+  const miss = await submitPrediction(user, spotById("genoveses"), { reportedM: 2.5, referenceM: 0.2 });
+  assert.equal(miss.ok, false);
+  assert.equal(miss.reward, 0);
+  assert.equal(miss.wallet.streak, 0);
+  const ver = await verifyLedger(miss.wallet);
+  assert.equal(ver.ok, true);
+  assert.equal(ver.checked, 6);
+  const exp = await buildNeobankExport(user, miss.wallet);
+  assert.equal(exp.protocol, "byox-neobank-surf-bridge/v1");
+  assert.ok(exp.signature && exp.integrityHash);
 });
