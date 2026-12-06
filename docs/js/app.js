@@ -3,8 +3,10 @@ import { renderHome } from "./ui-home.js";
 import { renderAlmeria } from "./ui-almeria.js";
 import { renderSpot } from "./ui-spot.js";
 import { renderMap } from "./ui-map.js";
+import { renderWallet } from "./ui-wallet.js";
 import { renderAlerts, renderSettings, checkAlerts } from "./ui-settings.js";
 import { initGoogleAuth, shouldGateApp, renderLoginGate, renderAuthSlot } from "./auth.js";
+import { claimLoginAndDaily } from "./crypto.js";
 import { $, setActiveNav } from "./ui-util.js";
 
 const view = $("#view");
@@ -28,6 +30,9 @@ async function route() {
   } else if (page === "mapa") {
     setActiveNav("map");
     await renderMap(view);
+  } else if (page === "wallet") {
+    setActiveNav("wallet");
+    await renderWallet(view);
   } else if (page === "alertas") {
     setActiveNav("alerts");
     await renderAlerts(view);
@@ -38,6 +43,7 @@ async function route() {
     setActiveNav("home");
     await renderHome(view);
   }
+  if (load().user && page !== "wallet") claimLoginAndDaily(load().user).catch(() => null);
   syncConfig();
 }
 
