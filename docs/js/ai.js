@@ -30,7 +30,7 @@ export async function callGemini({ apiKey, model, parts, tools, json = false, sy
   if (tools) body.tools = tools;
   body.generationConfig = { temperature: 0.3 };
   if (json) body.generationConfig.responseMimeType = "application/json";
-  const r = await fetch(`${API}/${encodeURIComponent(model || "gemini-2.5-flash")}:generateContent`, {
+  const r = await fetch(`${API}/${encodeURIComponent(model || "gemini-3.5-flash-lite")}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body)
