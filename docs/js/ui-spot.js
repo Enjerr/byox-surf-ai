@@ -3,6 +3,7 @@ import { camSearchLinks } from "./spots.js";
 import { load, toggleFavorite, updateCalib, resetCalib, getCalib } from "./store.js";
 import { drawChart, hourAt, hourTooltip } from "./chart.js";
 import { renderAiPanel } from "./ui-ai.js";
+import { confirmSpotWaves, submitPrediction, getWallet, getUserKey } from "./crypto.js";
 import { $, esc, fmt, scoreBadge, windArrow, getSpot, invalidate, dailySummary, dayLabel, timeAgo } from "./ui-util.js";
 
 export async function renderSpot(view, id) {
@@ -67,7 +68,18 @@ function draw(view, e) {
       <h3>Cámaras del spot</h3>
       <div class="row">${camSearchLinks(spot).map((l) => `<a class="btn small" href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>
     </section>
-  </div>`;
+  </div>
+  <section class="card ai-box" style="margin-top:12px" id="surfcoin-box">
+    <h2>🪙 Confirmar olas y colaborar (+SURF)</h2>
+    <p class="small muted">${getUserKey(load().user) ? (getWallet(load().user)?.confirmedSpots?.includes(spot.id) ? "Ya confirmaste este spot. Aporta una medición real para ganar recompensas exponenciales (+3 niveles si aciertas)." : "1ª confirmación con olas en este spot: <b>+50 SURF</b> y <b>+5 niveles</b> (requiere olas ≥0.35 m).") : `Inicia sesión con Google en <a href="#/wallet">Wallet</a> para ganar <b>+50 SURF</b> al confirmar spots y recompensas por predicción.`}</p>
+    <div class="row">
+      <label class="small" for="obs-m" style="margin:0">Altura observada (m):</label>
+      <input id="obs-m" type="number" step="0.1" min="0" max="15" value="${fmt(h?.surfH ?? 0.5)}" style="width:110px" />
+      <button class="btn primary" id="obs-confirm">🏄 ${getWallet(load().user)?.confirmedSpots?.includes(spot.id) ? "Enviar predicción" : "Confirmar spot"}</button>
+      <a class="btn small" href="#/wallet">Ver Wallet</a>
+    </div>
+    <div id="obs-msg" class="small" style="margin-top:8px"></div>
+  </section>`;
   const canvas = $("#chart", view);
   let geom = drawChart(canvas, hours, { nowIdx });
   const wrap = $("#chart-wrap", view);
@@ -116,6 +128,22 @@ function draw(view, e) {
     invalidate(spot.id);
     draw(view, await getSpot(spot.id));
   });
+  $("#obs-confirm", view).onclick = async () => {
+    const msg = $("#obs-msg", view);
+    const stNow = load();
+    const obs = Number($("#obs-m", view).value);
+    const aiCam = stNow.aiLog?.[spot.id]?.cam;
+    const refM = aiCam?.visible && aiCam?.faceHeightM != null ? aiCam.faceHeightM : h?.surfH;
+    try {
+      const confirmed = getWallet(stNow.user)?.confirmedSpots?.includes(spot.id);
+      const res = confirmed
+        ? await submitPrediction(stNow.user, spot, { reportedM: obs, referenceM: refM })
+        : await confirmSpotWaves(stNow.user, spot, { observedM: obs, referenceM: refM });
+      msg.textContent = (res.ok ? "✅ " : "⚠️ ") + res.message;
+    } catch (err) {
+      msg.textContent = "⚠️ " + err.message;
+    }
+  };
   addEventListener("resize", () => {
     if (document.body.contains(canvas)) geom = drawChart(canvas, hours, { nowIdx });
   }, { once: true });
