@@ -136,7 +136,7 @@ export function renderSettings(view) {
     $("#g-msg", view).textContent = "Guardado ✅";
   };
   $("#save", view).onclick = () => {
-    update({ apiKey: $("#key", view).value.trim(), model: $("#model", view).value.trim() || "gemini-2.5-flash" });
+    update({ apiKey: $("#key", view).value.trim(), model: $("#model", view).value.trim() || "gemini-3.5-flash-lite" });
     $("#msg", view).textContent = "Guardado ✅";
   };
   $("#clear", view).onclick = () => {

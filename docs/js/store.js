@@ -2,11 +2,12 @@ const KEY = "surfai:v1";
 
 const DEFAULTS = {
   apiKey: "",
-  model: "gemini-2.5-flash",
+  model: "gemini-3.5-flash-lite",
   googleClientId: "",
   requireLogin: false,
   user: null,
   mapStyle: "streets",
+  wallets: {},
   favorites: ["zarautz", "somo", "razo", "palmar", "famara"],
   calib: {},
   cams: {},
@@ -33,7 +34,8 @@ export function load() {
   } catch {
     saved = {};
   }
-  state = { ...structuredClone(DEFAULTS), ...saved, alerts: { ...DEFAULTS.alerts, ...(saved.alerts || {}) } };
+  state = { ...structuredClone(DEFAULTS), ...saved, alerts: { ...DEFAULTS.alerts, ...(saved.alerts || {}) }, wallets: { ...(saved.wallets || {}) } };
+  if (state.model === "gemini-2.5-flash") state.model = "gemini-3.5-flash-lite";
   return state;
 }
 
