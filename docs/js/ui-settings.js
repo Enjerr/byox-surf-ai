@@ -108,6 +108,8 @@ export function renderSettings(view) {
         ${st.user ? `<div class="row" style="margin-bottom:10px">${st.user.picture ? `<img src="${esc(st.user.picture)}" alt="" width="40" height="40" style="border-radius:50%" referrerpolicy="no-referrer" />` : ""}<div><b>${esc(st.user.name)}</b><div class="small muted">${esc(st.user.email)}</div></div><button class="btn small" id="g-out" style="margin-left:auto">Cerrar sesión</button></div>` : `<div id="g-btn" style="margin:8px 0"></div>`}
         <p class="small muted">Para activar el inicio de sesión real con Google en GitHub Pages crea un <b>OAuth 2.0 Client ID</b> (Aplicación web) en <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud</a> con origen autorizado <code>${esc(location.origin)}</code>.</p>
         <label for="g-cid">Google OAuth Client ID</label><input id="g-cid" type="text" value="${esc(st.googleClientId)}" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        <label for="nb-url">URL Google Cloud / byox-neobank-core (sincroniza entre dispositivos)</label><input id="nb-url" type="url" value="${esc(st.neobankUrl || "")}" placeholder="https://byox-rewards-xxxx.europe-southwest1.run.app" />
+        <label for="adm-email">Email SuperAdmin</label><input id="adm-email" type="text" value="${esc(st.superAdminEmail || "ramosrozalen@gmail.com")}" />
         <label><input type="checkbox" id="g-req" ${st.requireLogin ? "checked" : ""} style="width:auto" /> Exigir inicio de sesión con Google al abrir la app</label>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="g-save">Guardar Google</button><span id="g-msg" class="small muted"></span></div>
       </section>
@@ -130,7 +132,12 @@ export function renderSettings(view) {
     renderSettings(view);
   };
   $("#g-save", view).onclick = () => {
-    update({ googleClientId: $("#g-cid", view).value.trim(), requireLogin: $("#g-req", view).checked });
+    update({
+      googleClientId: $("#g-cid", view).value.trim(),
+      neobankUrl: $("#nb-url", view).value.trim(),
+      superAdminEmail: $("#adm-email", view).value.trim() || "ramosrozalen@gmail.com",
+      requireLogin: $("#g-req", view).checked
+    });
     renderAuthSlot();
     renderSettings(view);
     $("#g-msg", view).textContent = "Guardado ✅";
