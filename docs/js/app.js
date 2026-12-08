@@ -7,6 +7,7 @@ import { renderWallet } from "./ui-wallet.js";
 import { renderAlerts, renderSettings, checkAlerts } from "./ui-settings.js";
 import { initGoogleAuth, shouldGateApp, renderLoginGate, renderAuthSlot } from "./auth.js";
 import { claimLoginAndDaily } from "./crypto.js";
+import { syncAccountWithCloud } from "./cloud-sync.js";
 import { $, setActiveNav } from "./ui-util.js";
 
 const view = $("#view");
@@ -43,7 +44,7 @@ async function route() {
     setActiveNav("home");
     await renderHome(view);
   }
-  if (load().user && page !== "wallet") claimLoginAndDaily(load().user).catch(() => null);
+  if (load().user && page !== "wallet") claimLoginAndDaily(load().user).then((r) => r.wallet && syncAccountWithCloud(load().user, r.wallet)).catch(() => null);
   syncConfig();
 }
 

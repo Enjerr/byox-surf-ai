@@ -6,6 +6,8 @@ const DEFAULTS = {
   googleClientId: "",
   requireLogin: false,
   user: null,
+  neobankUrl: "",
+  superAdminEmail: "ramosrozalen@gmail.com",
   mapStyle: "streets",
   wallets: {},
   favorites: ["zarautz", "somo", "razo", "palmar", "famara"],
