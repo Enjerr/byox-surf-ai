@@ -2,6 +2,7 @@ import { load, save } from "./store.js";
 
 const enc = new TextEncoder();
 const round2 = (n) => Math.round(n * 100) / 100;
+export const levelFromXp = (xp) => Math.max(1, 1 + Math.floor(Math.max(0, xp) / 100));
 
 function b64u(buf) {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -28,7 +29,9 @@ export function getUserKey(user) {
 export function getWallet(user) {
   const key = getUserKey(user);
   if (!key) return null;
-  return load().wallets?.[key] || null;
+  const w = load().wallets?.[key] || null;
+  if (w && w.xp == null) w.xp = Math.max(0, ((w.level || 1) - 1) * 100);
+  return w;
 }
 
 export async function ensureWallet(user, rsaBits = 4096) {
@@ -36,7 +39,11 @@ export async function ensureWallet(user, rsaBits = 4096) {
   if (!key) throw new Error("Inicia sesión con Google para crear tu monedero.");
   const st = load();
   st.wallets = st.wallets || {};
-  if (st.wallets[key]?.privateKeyJwk && st.wallets[key]?.publicKeyJwk) return st.wallets[key];
+  if (st.wallets[key]?.privateKeyJwk && st.wallets[key]?.publicKeyJwk) {
+    const w = st.wallets[key];
+    if (w.xp == null) w.xp = Math.max(0, ((w.level || 1) - 1) * 100);
+    return w;
+  }
   const bits = rsaBits === 2048 ? 2048 : 4096;
   const kp = await globalThis.crypto.subtle.generateKey(
     { name: "RSA-PSS", modulusLength: bits, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
@@ -51,6 +58,7 @@ export async function ensureWallet(user, rsaBits = 4096) {
     rsaBits: bits,
     publicKeyJwk,
     privateKeyJwk,
+    xp: 0,
     level: 1,
     balance: 0,
     streak: 0,
@@ -58,6 +66,7 @@ export async function ensureWallet(user, rsaBits = 4096) {
     lastDaily: null,
     confirmedSpots: [],
     evmAddress: "",
+    frozen: false,
     ledger: []
   };
   st.wallets[key] = wallet;
@@ -65,7 +74,12 @@ export async function ensureWallet(user, rsaBits = 4096) {
   return wallet;
 }
 
-async function appendBlock(wallet, userKey, { type, spotId = null, amount = 0, note = "" }) {
+function addXp(wallet, delta) {
+  wallet.xp = Math.max(0, (wallet.xp ?? 0) + delta);
+  wallet.level = levelFromXp(wallet.xp);
+}
+
+async function appendBlock(wallet, userKey, { type, spotId = null, amount = 0, xpDelta = 0, note = "" }) {
   const prevHash = wallet.ledger.length ? wallet.ledger[wallet.ledger.length - 1].hash : "0".repeat(64);
   const payload = {
     index: wallet.ledger.length,
@@ -75,6 +89,8 @@ async function appendBlock(wallet, userKey, { type, spotId = null, amount = 0, n
     type,
     spotId,
     amount: round2(amount),
+    xpDelta,
+    xpAfter: wallet.xp,
     levelAfter: wallet.level,
     streakAfter: wallet.streak,
     note,
@@ -85,7 +101,7 @@ async function appendBlock(wallet, userKey, { type, spotId = null, amount = 0, n
   const priv = await globalThis.crypto.subtle.importKey("jwk", wallet.privateKeyJwk, { name: "RSA-PSS", hash: "SHA-256" }, false, ["sign"]);
   const sigBuf = await globalThis.crypto.subtle.sign({ name: "RSA-PSS", saltLength: 32 }, priv, enc.encode(hash));
   const block = { ...payload, hash, sig: b64u(sigBuf) };
-  wallet.balance = round2(wallet.balance + payload.amount);
+  wallet.balance = round2(Math.max(0, wallet.balance + payload.amount));
   wallet.ledger.push(block);
   save();
   return block;
@@ -111,14 +127,25 @@ export async function claimLoginAndDaily(user, today = new Date().toISOString().
   const key = getUserKey(user);
   if (!key) return { minted: [], wallet: null };
   const w = await ensureWallet(user);
+  if (w.frozen) return { minted: [], wallet: w };
   const minted = [];
   if (!w.welcomeClaimed) {
     w.welcomeClaimed = true;
-    minted.push(await appendBlock(w, key, { type: "welcome_login", amount: 15, note: "Primer inicio de sesión (+15 SURF)" }));
+    minted.push(await appendBlock(w, key, { type: "welcome_login", amount: 15, xpDelta: 0, note: "Primer inicio de sesión (+15 SURF · Nivel 1)" }));
+  }
+  if (w.lastDaily && w.lastDaily < today) {
+    const daysGap = Math.round((Date.parse(today) - Date.parse(w.lastDaily)) / 86400000);
+    if (daysGap >= 3 && w.xp > 0) {
+      const loss = Math.min(w.xp, (daysGap - 2) * 50);
+      addXp(w, -loss);
+      w.streak = 0;
+      minted.push(await appendBlock(w, key, { type: "inactivity_decay", amount: 0, xpDelta: -loss, note: `Inactividad ${daysGap} días (-${loss} XP)` }));
+    }
   }
   if (w.lastDaily !== today) {
     w.lastDaily = today;
-    minted.push(await appendBlock(w, key, { type: "daily_checkin", amount: 1, note: `Uso diario ${today} (+1 SURF)` }));
+    addXp(w, 100);
+    minted.push(await appendBlock(w, key, { type: "daily_checkin", amount: 1, xpDelta: 100, note: `Conexión diaria ${today} (+1 SURF, +100 XP / +1 nivel)` }));
   }
   return { minted, wallet: w };
 }
@@ -128,22 +155,31 @@ export async function confirmSpotWaves(user, spot, { observedM, referenceM }) {
   if (!key) throw new Error("Inicia sesión con Google para confirmar spots y ganar SURF.");
   if (!Number.isFinite(observedM) || observedM < 0) throw new Error("Indica una altura de ola válida.");
   const w = await ensureWallet(user);
+  if (w.frozen) throw new Error("Cuenta congelada por el administrador.");
   if (w.confirmedSpots.includes(spot.id)) {
     return submitPrediction(user, spot, { reportedM: observedM, referenceM });
   }
-  const hasWaves = (referenceM ?? 0) >= 0.35 && observedM >= 0.35;
-  const plausible = referenceM == null || Math.abs(observedM - referenceM) <= 1.0;
-  if (!hasWaves || !plausible) {
+  const ref = referenceM ?? 0;
+  const bothWaves = ref >= 0.35 && observedM >= 0.35 && Math.abs(observedM - ref) <= 1.0;
+  const bothFlat = ref < 0.35 && observedM < 0.35;
+  if (!bothWaves && !bothFlat) {
     w.streak = 0;
-    const note = !hasWaves ? `Sin olas suficientes en ${spot.name} (${referenceM?.toFixed(1) ?? "0.0"} m)` : `Discrepancia alta en ${spot.name}: reportado ${observedM} m vs ref ${referenceM.toFixed(1)} m`;
-    const block = await appendBlock(w, key, { type: "spot_rejected", spotId: spot.id, amount: 0, note });
+    const xpLoss = Math.min(w.xp, 100);
+    addXp(w, -xpLoss);
+    const note = `Parte erróneo en ${spot.name}: reportado ${observedM} m vs ref ${ref.toFixed(1)} m (-${xpLoss} XP)`;
+    const block = await appendBlock(w, key, { type: "spot_rejected", spotId: spot.id, amount: 0, xpDelta: -xpLoss, note });
     return { ok: false, firstTime: false, reward: 0, levelDelta: 0, block, wallet: w, message: note };
   }
-  const mult = 1 + (w.level - 1) * 0.05;
-  const reward = round2(50 * mult);
   w.confirmedSpots.push(spot.id);
-  w.level += 5;
-  const block = await appendBlock(w, key, { type: "spot_first_confirm", spotId: spot.id, amount: reward, note: `1ª confirmación con olas en ${spot.name} (+5 niveles)` });
+  if (bothFlat) {
+    const reward = round2(15 * (1 + (w.level - 1) * 0.05));
+    addXp(w, 200);
+    const block = await appendBlock(w, key, { type: "spot_flat_confirm", spotId: spot.id, amount: reward, xpDelta: 200, note: `Confirmado spot pequeño/plato en ${spot.name} (+${reward} SURF, +200 XP / +2 niveles)` });
+    return { ok: true, firstTime: true, reward, levelDelta: 2, block, wallet: w, message: `¡Spot pequeño confirmado! +${reward} SURF y +2 niveles.` };
+  }
+  const reward = round2(50 * (1 + (w.level - 1) * 0.05));
+  addXp(w, 500);
+  const block = await appendBlock(w, key, { type: "spot_first_confirm", spotId: spot.id, amount: reward, xpDelta: 500, note: `1ª confirmación con olas en ${spot.name} (+${reward} SURF, +500 XP / +5 niveles)` });
   return { ok: true, firstTime: true, reward, levelDelta: 5, block, wallet: w, message: `¡Spot confirmado! +${reward} SURF y +5 niveles.` };
 }
 
@@ -152,28 +188,41 @@ export async function submitPrediction(user, spot, { reportedM, referenceM }) {
   if (!key) throw new Error("Inicia sesión con Google para colaborar con predicciones.");
   if (!Number.isFinite(reportedM) || reportedM < 0) throw new Error("Altura reportada inválida.");
   const w = await ensureWallet(user);
-  const err = referenceM == null ? 0.2 : Math.abs(reportedM - referenceM);
+  if (w.frozen) throw new Error("Cuenta congelada por el administrador.");
+  const ref = referenceM ?? reportedM;
+  const err = Math.abs(reportedM - ref);
   if (err <= 0.25) {
     const levelBefore = w.level;
     w.streak += 1;
-    w.level += 3;
+    addXp(w, 300);
     const reward = round2(5 * (1 + (levelBefore - 1) * 0.12) * Math.pow(1.35, Math.min(w.streak, 6)));
-    const block = await appendBlock(w, key, { type: "prediction_exact", spotId: spot.id, amount: reward, note: `Predicción precisa (${reportedM} m vs ${referenceM?.toFixed(1) ?? reportedM} m) · racha ×${w.streak}` });
-    return { ok: true, accuracy: "exact", reward, levelDelta: 3, block, wallet: w, message: `¡Predicción exacta! +${reward} SURF, +3 niveles (racha ×${w.streak}).` };
+    const block = await appendBlock(w, key, { type: "prediction_exact", spotId: spot.id, amount: reward, xpDelta: 300, note: `Predicción precisa (${reportedM} m vs ${ref.toFixed(1)} m) · racha ×${w.streak} (+300 XP)` });
+    return { ok: true, accuracy: "exact", reward, levelDelta: w.level - levelBefore, block, wallet: w, message: `¡Predicción exacta! +${reward} SURF, +3 niveles (racha ×${w.streak}).` };
   }
   if (err <= 0.55) {
     const levelBefore = w.level;
     w.streak += 1;
-    w.level += 1;
+    addXp(w, 100);
     const reward = round2(2 * (1 + (levelBefore - 1) * 0.08) * Math.pow(1.2, Math.min(w.streak, 5)));
-    const block = await appendBlock(w, key, { type: "prediction_close", spotId: spot.id, amount: reward, note: `Predicción cercana (${reportedM} m vs ${referenceM.toFixed(1)} m) · racha ×${w.streak}` });
-    return { ok: true, accuracy: "close", reward, levelDelta: 1, block, wallet: w, message: `Buena estimación: +${reward} SURF y +1 nivel.` };
+    const block = await appendBlock(w, key, { type: "prediction_close", spotId: spot.id, amount: reward, xpDelta: 100, note: `Predicción cercana (${reportedM} m vs ${ref.toFixed(1)} m) · racha ×${w.streak} (+100 XP)` });
+    return { ok: true, accuracy: "close", reward, levelDelta: w.level - levelBefore, block, wallet: w, message: `Buena estimación: +${reward} SURF y +1 nivel.` };
   }
   const prevLvl = w.level;
   w.streak = 0;
-  w.level = Math.max(1, w.level - 1);
-  const block = await appendBlock(w, key, { type: "prediction_miss", spotId: spot.id, amount: 0, note: `Predicción imprecisa (${reportedM} m vs ${referenceM.toFixed(1)} m)` });
-  return { ok: false, accuracy: "miss", reward: 0, levelDelta: w.level - prevLvl, block, wallet: w, message: `La ola real ronda ${referenceM.toFixed(1)} m (dijiste ${reportedM} m). Sin recompensa y racha reiniciada.` };
+  const xpLoss = Math.min(w.xp, 100);
+  addXp(w, -xpLoss);
+  const block = await appendBlock(w, key, { type: "prediction_miss", spotId: spot.id, amount: 0, xpDelta: -xpLoss, note: `Parte erróneo (${reportedM} m vs ${ref.toFixed(1)} m) (-${xpLoss} XP)` });
+  return { ok: false, accuracy: "miss", reward: 0, levelDelta: w.level - prevLvl, block, wallet: w, message: `La ola real ronda ${ref.toFixed(1)} m (dijiste ${reportedM} m). Pierdes ${xpLoss} XP y racha reiniciada.` };
+}
+
+export async function adminAdjustWallet(targetUserKey, { xpDelta = 0, amountDelta = 0, frozen = null, reason = "Ajuste SuperAdmin" }) {
+  const st = load();
+  const w = st.wallets?.[targetUserKey];
+  if (!w) throw new Error("Usuario no encontrado.");
+  if (xpDelta) addXp(w, Number(xpDelta));
+  if (typeof frozen === "boolean") w.frozen = frozen;
+  const block = await appendBlock(w, targetUserKey, { type: "admin_adjust", amount: Number(amountDelta) || 0, xpDelta: Number(xpDelta) || 0, note: reason });
+  return { wallet: w, block };
 }
 
 export async function connectEvmWallet(user) {
@@ -197,6 +246,7 @@ export async function buildNeobankExport(user, wallet) {
     surfAddress: wallet.address,
     evmAddress: wallet.evmAddress || null,
     cryptoSpec: { signatureAlg: `RSA-PSS-${wallet.rsaBits}-SHA256`, hashChain: "SHA-256", pqcAdvisory: "RSA-2048 compatible; RSA-4096 recomendado para transición post-cuántica" },
+    xp: wallet.xp,
     level: wallet.level,
     streak: wallet.streak,
     balance: wallet.balance,
