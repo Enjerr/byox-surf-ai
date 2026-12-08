@@ -4,6 +4,7 @@ import { load, toggleFavorite, updateCalib, resetCalib, getCalib } from "./store
 import { drawChart, hourAt, hourTooltip } from "./chart.js";
 import { renderAiPanel } from "./ui-ai.js";
 import { confirmSpotWaves, submitPrediction, getWallet, getUserKey } from "./crypto.js";
+import { syncAccountWithCloud } from "./cloud-sync.js";
 import { $, esc, fmt, scoreBadge, windArrow, getSpot, invalidate, dailySummary, dayLabel, timeAgo } from "./ui-util.js";
 
 export async function renderSpot(view, id) {
@@ -70,8 +71,8 @@ function draw(view, e) {
     </section>
   </div>
   <section class="card ai-box" style="margin-top:12px" id="surfcoin-box">
-    <h2>🪙 Confirmar olas y colaborar (+SURF)</h2>
-    <p class="small muted">${getUserKey(load().user) ? (getWallet(load().user)?.confirmedSpots?.includes(spot.id) ? "Ya confirmaste este spot. Aporta una medición real para ganar recompensas exponenciales (+3 niveles si aciertas)." : "1ª confirmación con olas en este spot: <b>+50 SURF</b> y <b>+5 niveles</b> (requiere olas ≥0.35 m).") : `Inicia sesión con Google en <a href="#/wallet">Wallet</a> para ganar <b>+50 SURF</b> al confirmar spots y recompensas por predicción.`}</p>
+    <h2>🪙 Confirmar olas o plato y colaborar (+SURF)</h2>
+    <p class="small muted">${getUserKey(load().user) ? (getWallet(load().user)?.confirmedSpots?.includes(spot.id) ? "Ya confirmaste este spot. Aporta una medición real para ganar recompensas exponenciales (+3 niveles si aciertas)." : "1ª confirmación con olas: <b>+50 SURF y +5 niveles</b>. Si está pequeño/plato (&lt;0.35 m): <b>+15 SURF y +2 niveles</b>.") : `Inicia sesión con Google en <a href="#/wallet">Wallet</a> para ganar SURF y subir de nivel confirmando olas o días sin baño.`}</p>
     <div class="row">
       <label class="small" for="obs-m" style="margin:0">Altura observada (m):</label>
       <input id="obs-m" type="number" step="0.1" min="0" max="15" value="${fmt(h?.surfH ?? 0.5)}" style="width:110px" />
@@ -139,6 +140,7 @@ function draw(view, e) {
       const res = confirmed
         ? await submitPrediction(stNow.user, spot, { reportedM: obs, referenceM: refM })
         : await confirmSpotWaves(stNow.user, spot, { observedM: obs, referenceM: refM });
+      if (res.wallet) await syncAccountWithCloud(stNow.user, res.wallet);
       msg.textContent = (res.ok ? "✅ " : "⚠️ ") + res.message;
     } catch (err) {
       msg.textContent = "⚠️ " + err.message;
