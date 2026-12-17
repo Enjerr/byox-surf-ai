@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { angDiff, exposure, breakingHeight, windKind, windQuality, scoreHour, tideExtremes, normalizeTide, bestWindows, dirName } from "../docs/js/scoring.js";
+import { LABELS, angDiff, exposure, breakingHeight, windKind, windQuality, scoreHour, tideExtremes, normalizeTide, bestWindows, dirName } from "../docs/js/scoring.js";
 import { buildHours, modelSeries, circularMean, nowIndex } from "../docs/js/forecast.js";
 import { extractJson, fuseVerdict, normalizeCam, youtubeId } from "../docs/js/ai.js";
 import { findAlerts } from "../docs/js/alerts.js";
@@ -246,4 +246,13 @@ test("geolocalización: Haversine, spots cercanos y medallas Oro/Plata/Bronce", 
   assert.equal(nearby[1].medal.key, "silver");
   assert.equal(nearby[2].medal.key, "bronze");
   assert.ok(nearby.every((r) => Number.isFinite(r.distanceKm)));
+});
+
+test("escala de colores metálicos y descripciones de puntuación válida", () => {
+  assert.equal(LABELS.length, 6);
+  for (const l of LABELS) {
+    assert.ok(l.text && l.range && l.desc, l.text);
+    assert.match(l.color, /^#[0-9a-f]{6}$/i);
+    assert.match(l.grad, /^linear-gradient\(/);
+  }
 });
