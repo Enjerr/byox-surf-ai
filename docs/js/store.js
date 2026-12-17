@@ -6,6 +6,7 @@ const DEFAULTS = {
   googleClientId: "",
   requireLogin: false,
   user: null,
+  userLocation: null,
   neobankUrl: "",
   superAdminEmail: "ramosrozalen@gmail.com",
   mapStyle: "streets",
