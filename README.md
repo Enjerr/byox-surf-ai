@@ -54,3 +54,7 @@ node scripts/make-icons.mjs # regenera los iconos PNG
 Es una web estática sin dependencias (ES modules) servida desde `docs/` con GitHub Pages. Consulta [FEATURE_MAP.md](FEATURE_MAP.md) para ver dónde está cada funcionalidad.
 
 > ⚠️ Es una previsión orientativa. Consulta siempre los avisos de AEMET y Salvamento Marítimo, y respeta las banderas.
+
+## © Licencia y derechos de autor
+
+Copyright (c) 2026 **Enmanuel Jesús Ramos Rozalén (Enjerr)** — Todos los derechos reservados. Consulta [LICENSE](LICENSE) y [NOTICE](NOTICE) para detalles de propiedad intelectual y atribuciones de fuentes y librerías de terceros.

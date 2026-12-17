@@ -1,0 +1,36 @@
+Propiedad Intelectual — Todos los derechos reservados / All Rights Reserved
+=============================================================================
+
+byox-surf-ai (SurfAI España — Predicción de Olas Multi-Modelo con IA)
+Copyright (c) 2026 Enmanuel Jesús Ramos Rozalén (Enjerr)
+https://github.com/Enjerr/byox-surf-ai
+
+1. Español — Derechos reservados:
+Todos los derechos sobre el código fuente, los algoritmos de puntuación y
+calibración física, la arquitectura PWA, los activos gráficos, la interfaz web,
+su sistema de diseño metálico, la integración con IA y el sistema criptográfico
+SurfCoin / byox-neobank-core pertenecen exclusivamente a Enmanuel Jesús Ramos
+Rozalén (Enjerr).
+
+No se concede licencia de reproducción, distribución, modificación, publicación,
+sublicencia ni explotación comercial total o parcial de este software ni de su
+diseño visual sin autorización previa y expresa por escrito del titular.
+
+El acceso público al repositorio o a la web publicada en GitHub Pages tiene como
+única finalidad su consulta demostrativa y uso personal por el usuario final,
+manteniendo intactos todos los avisos de propiedad intelectual y el archivo NOTICE.
+
+2. English — All Rights Reserved:
+All rights to the source code, wave-scoring engine, PWA architecture, graphic
+assets, web interface, metallic design system, AI integration, and cryptographic
+ledger modules are exclusively owned by Enmanuel Jesús Ramos Rozalén (Enjerr).
+Unauthorized copying, modification, distribution, or commercial use is strictly
+prohibited without prior written permission from the author.
+
+3. Exención de garantía / Disclaimer:
+ESTE SOFTWARE Y SUS PREVISIONES MARÍTIMAS SE PROPORCIONAN «TAL CUAL» ("AS IS"),
+SIN GARANTÍA DE NINGÚN TIPO. LA INFORMACIÓN SOBRE OLEAJE, VIENTO Y MAREAS ES
+ORIENTATIVA Y NO SUSTITUYE A LOS BOLETINES OFICIALES NI A LA PRUDENCIA EN EL MAR.
+
+Consulta el archivo `NOTICE` para las atribuciones de librerías y fuentes de datos
+de terceros (Leaflet, Open-Meteo, OpenStreetMap, CARTO, Esri, Google).

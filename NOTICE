@@ -1,0 +1,46 @@
+AVISO DE PROPIEDAD INTELECTUAL Y ATRIBUCIONES (NOTICE)
+======================================================
+
+Proyecto: byox-surf-ai (SurfAI España — Predicción de Olas Multi-Modelo con IA)
+Autor y titular de los derechos: Enmanuel Jesús Ramos Rozalén (Enjerr)
+Repositorio / Contacto: https://github.com/Enjerr/byox-surf-ai
+
+1. Obra original de Enmanuel Jesús Ramos Rozalén (Enjerr)
+--------------------------------------------------------
+Copyright (c) 2026 Enmanuel Jesús Ramos Rozalén (Enjerr).
+Todos los derechos reservados.
+
+Los siguientes módulos, algoritmos, diseños y componentes son creación original
+de Enmanuel Jesús Ramos Rozalén (Enjerr):
+- La aplicación web progresiva (PWA), interfaz interactiva, sistema de diseño
+  metálico y vistas modulares (`docs/index.html`, `docs/css/app.css`, `docs/sw.js`,
+  `docs/manifest.webmanifest`, `docs/icons/`, `docs/js/ui-*.js`, `docs/js/chart.js`).
+- El motor de previsión marítima multi-modelo y calibración física para las costas
+  de España y la sección especializada de Almería (`docs/js/scoring.js`,
+  `docs/js/forecast.js`, `docs/js/spots.js`, `docs/js/alerts.js`).
+- El módulo de geolocalización, selección de spots cercanos y ranking con medallas
+  (`docs/js/geo.js`) y persistencia de usuario (`docs/js/store.js`).
+- El módulo de análisis con IA para cámaras web y partes en tiempo real
+  (`docs/js/ai.js`).
+- El sistema de autenticación Google, monedero criptográfico RSA-PSS / SHA-256
+  (`docs/js/crypto.js`), sincronización en la nube con `byox-neobank-core`
+  (`docs/js/cloud-sync.js`) y gestión de acceso (`docs/js/auth.js`).
+- Los scripts de verificación, generación de iconos y batería de pruebas
+  (`scripts/`, `tests/`).
+
+Queda prohibida la reproducción, copia, distribución, ingeniería inversa o uso
+comercial no autorizado de la interfaz web, su diseño visual, sus algoritmos y
+sus componentes originales sin permiso previo y expreso por escrito del autor.
+
+2. Atribuciones de fuentes externas y librerías de terceros
+-----------------------------------------------------------
+- Leaflet (https://leafletjs.com/) — Licencia BSD 2-Clause (cartografía interactiva).
+- Open-Meteo (https://open-meteo.com/) — CC BY 4.0 (datos numéricos Météo-France,
+  ECMWF, NOAA GFS y DWD ICON; uso informativo).
+- OpenStreetMap, CARTO y Esri — Teselas cartográficas bajo sus respectivas licencias.
+- Google Gemini API y Google Identity Services — Servicios de Google LLC bajo
+  configuración del usuario (BYOK / OAuth 2.0).
+
+Las predicciones marítimas tienen carácter estrictamente orientativo. Consulta
+siempre las fuentes oficiales (AEMET, Puertos del Estado, Salvamento Marítimo)
+y respeta las banderas y condiciones de seguridad en la playa.
