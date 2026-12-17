@@ -8,6 +8,7 @@ import { SPOTS, spotById, almeriaSpots } from "../docs/js/spots.js";
 import { detectAlmeriaRegime } from "../docs/js/ui-almeria.js";
 import { _reset } from "../docs/js/store.js";
 import { ensureWallet, claimLoginAndDaily, confirmSpotWaves, submitPrediction, verifyLedger, buildNeobankExport, adminAdjustWallet } from "../docs/js/crypto.js";
+import { haversineKm, rankSpotsWithMedals, selectNearbySpots } from "../docs/js/geo.js";
 
 const spot = spotById("zarautz");
 
@@ -215,4 +216,34 @@ test("SurfCoin RSA-2048/4096: bienvenida +15, diario +1/+1 lvl, spot plato +15/+
   const exp = await buildNeobankExport(user, adj.wallet);
   assert.equal(exp.protocol, "byox-neobank-surf-bridge/v1");
   assert.ok(exp.signature && exp.integrityHash);
+});
+
+test("geolocalización: Haversine, spots cercanos y medallas Oro/Plata/Bronce", () => {
+  const zapillo = spotById("zapillo");
+  const genoveses = spotById("genoveses");
+  const zarautz = spotById("zarautz");
+  const dAlmeria = haversineKm(zapillo.lat, zapillo.lon, genoveses.lat, genoveses.lon);
+  const dNorte = haversineKm(zapillo.lat, zapillo.lon, zarautz.lat, zarautz.lon);
+  assert.ok(dAlmeria > 25 && dAlmeria < 40, `Almería dist ${dAlmeria}`);
+  assert.ok(dNorte > 700, `Norte dist ${dNorte}`);
+
+  const mkEntry = (id, score) => ({
+    spot: spotById(id),
+    nowIdx: 0,
+    hours: [0, 1, 2, 3].map((i) => ({ time: `2026-12-17T1${i}:00`, score, daylight: true }))
+  });
+  const pool = [mkEntry("zapillo", 5.2), mkEntry("genoveses", 8.1), mkEntry("torregarcia", 6.7), mkEntry("mojacar", 4.3), mkEntry("zarautz", 9.5)];
+  const ranked = rankSpotsWithMedals(pool);
+  assert.equal(ranked[0].medal.key, "gold");
+  assert.equal(ranked[1].medal.key, "silver");
+  assert.equal(ranked[2].medal.key, "bronze");
+  assert.equal(ranked[3].medal, null);
+
+  const nearby = selectNearbySpots(pool, { lat: 36.84, lon: -2.46 }, { radiusKm: 180 });
+  assert.ok(nearby.every((r) => r.entry.spot.id !== "zarautz"));
+  assert.equal(nearby[0].entry.spot.id, "genoveses");
+  assert.equal(nearby[0].medal.key, "gold");
+  assert.equal(nearby[1].medal.key, "silver");
+  assert.equal(nearby[2].medal.key, "bronze");
+  assert.ok(nearby.every((r) => Number.isFinite(r.distanceKm)));
 });
