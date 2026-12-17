@@ -2,7 +2,7 @@ import { SPOTS } from "./spots.js";
 import { load, update, save } from "./store.js";
 import { findAlerts, alertText, ensurePermission, notify, registerBackgroundSync } from "./alerts.js";
 import { mountGoogleButton, renderAuthSlot, signOut } from "./auth.js";
-import { $, esc, getOverview } from "./ui-util.js";
+import { $, esc, getOverview, colorLegendHtml } from "./ui-util.js";
 
 export async function checkAlerts({ silent = false } = {}) {
   const st = load();
@@ -125,6 +125,15 @@ export function renderSettings(view) {
         <li><b>IA:</b> cámara + opiniones se fusionan con el modelo, y la calibración aprende de cada spot.</li>
       </ul>
       <button class="btn small" id="wipe">Borrar caché de previsiones</button>
+    </section>
+    ${colorLegendHtml({ open: false })}
+    <section class="card" style="margin-top:12px">
+      <h2>© Propiedad intelectual y licencia</h2>
+      <p class="small">Copyright (c) 2026 <b>Enmanuel Jesús Ramos Rozalén (Enjerr)</b>. Todos los derechos reservados sobre el código fuente, el diseño metálico, el motor de previsión física, la integración con IA y el sistema criptográfico SurfCoin / BYOX.</p>
+      <div class="row small">
+        <a class="btn small" href="https://github.com/Enjerr/byox-surf-ai/blob/main/LICENSE" target="_blank" rel="noopener">Ver LICENSE</a>
+        <a class="btn small" href="https://github.com/Enjerr/byox-surf-ai/blob/main/NOTICE" target="_blank" rel="noopener">Ver NOTICE y atribuciones</a>
+      </div>
     </section>`;
   if (!st.user) mountGoogleButton($("#g-btn", view), () => renderSettings(view));
   else $("#g-out", view).onclick = () => {
