@@ -1,10 +1,10 @@
 export const LABELS = [
-  { max: 1, text: "Plano", color: "#64748b" },
-  { max: 3, text: "Pobre", color: "#38bdf8" },
-  { max: 5, text: "Regular", color: "#22c55e" },
-  { max: 7, text: "Bueno", color: "#eab308" },
-  { max: 8.5, text: "Muy bueno", color: "#f97316" },
-  { max: 11, text: "Épico", color: "#ef4444" }
+  { max: 1, range: "0.0–0.9", text: "Plano", color: "#64748b", grad: "linear-gradient(135deg,#94a3b8 0%,#64748b 50%,#475569 100%)", desc: "Sin olas surfeables (< 0,25 m) o mar plato." },
+  { max: 3, range: "1.0–2.9", text: "Pobre", color: "#38bdf8", grad: "linear-gradient(135deg,#7dd3fc 0%,#0284c7 52%,#0369a1 100%)", desc: "Olas muy pequeñas, desordenadas o viento en contra." },
+  { max: 5, range: "3.0–4.9", text: "Regular", color: "#22c55e", grad: "linear-gradient(135deg,#4ade80 0%,#16a34a 52%,#15803d 100%)", desc: "Surfeable pero mejorable; válido para quitar el mono." },
+  { max: 7, range: "5.0–6.9", text: "Bueno", color: "#eab308", grad: "linear-gradient(135deg,#fde047 0%,#eab308 50%,#a16207 100%)", desc: "Buen baño: tamaño, periodo y viento equilibrados." },
+  { max: 8.5, range: "7.0–8.4", text: "Muy bueno", color: "#f97316", grad: "linear-gradient(135deg,#fdba74 0%,#f97316 50%,#c2410c 100%)", desc: "Condiciones destacadas con líneas limpias y fuerza." },
+  { max: 11, range: "8.5–10", text: "Épico", color: "#ef4444", grad: "linear-gradient(135deg,#fda4af 0%,#ef4444 50%,#991b1b 100%)", desc: "Sesión memorable: tamaño ideal, periodo largo y terral." }
 ];
 
 export function labelFor(score) {

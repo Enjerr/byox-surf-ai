@@ -1,5 +1,6 @@
 import { SPOTS, spotById } from "./spots.js";
 import { loadOverview, loadSpotRaw, buildHours, nowIndex } from "./forecast.js";
+import { LABELS } from "./scoring.js";
 import { load, getCalib } from "./store.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -14,8 +15,21 @@ export function fmt(v, d = 1) {
 }
 
 export function scoreBadge(h, big = false) {
-  const color = h?.label?.color || "#334155";
-  return `<span class="score${big ? " big" : ""}" style="background:${color}" title="${esc(h?.label?.text || "Sin datos")}">${h?.score == null ? "—" : fmt(h.score)}</span>`;
+  const bg = h?.label?.grad || h?.label?.color || "linear-gradient(135deg,#475569,#1e293b)";
+  return `<span class="score${big ? " big" : ""}" style="background:${bg}" title="${esc(h?.label?.text || "Sin datos")}">${h?.score == null ? "—" : fmt(h.score)}</span>`;
+}
+
+export function colorLegendHtml({ open = true } = {}) {
+  return `<details class="card legend-card"${open ? " open" : ""}>
+    <summary>🎨 Significado de colores, puntuaciones (0–10) y medallas</summary>
+    <div class="legend-grid">
+      ${LABELS.map((l) => `<div class="legend-item">
+        <span class="legend-swatch" style="background:${l.grad}">${esc(l.range)}</span>
+        <div><b>${esc(l.text)}</b><div class="small muted">${esc(l.desc)}</div></div>
+      </div>`).join("")}
+    </div>
+    <div class="small muted" style="margin-top:8px">Flechas de viento: <b style="color:#4ade80">Terral</b> (limpia la ola) · <b style="color:#fbbf24">Lateral</b> · <b style="color:#f87171">De mar</b> (revuelve). Medallas: <span class="medal medal-gold">🥇 Oro</span> <span class="medal medal-silver">🥈 Plata</span> <span class="medal medal-bronze">🥉 Bronce</span> destacan el Top 3 de cada sección.</div>
+  </details>`;
 }
 
 export function windArrow(deg, size = 16) {
