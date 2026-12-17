@@ -2,7 +2,7 @@ import { REGIONS, SPOTS } from "./spots.js";
 import { dirName } from "./scoring.js";
 import { load, update, toggleFavorite } from "./store.js";
 import { haversineKm, formatDistance, nextWindow, rankSpotsWithMedals, selectNearbySpots, requestUserLocation } from "./geo.js";
-import { $, $$, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel } from "./ui-util.js";
+import { $, $$, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel, colorLegendHtml } from "./ui-util.js";
 
 function distFor(spot, loc) {
   return loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lon)
@@ -74,6 +74,7 @@ export async function renderHome(view) {
     <a class="card spot-card ai-box" href="#/almeria" style="margin-top:16px">
       <div class="row"><span class="pill" style="border-color:#22d3ee;color:#22d3ee">☀️ Especial Almería</span><b class="grow">Almerimar, El Zapillo, El Río, Costacabana, Torregarcía, Los Genoveses, El Playazo y Mojácar</b><span class="small">Poniente vs Levante →</span></div>
     </a>
+    ${colorLegendHtml({ open: true })}
 
     <div class="row" style="margin:20px 0 10px"><h2 class="grow" style="margin:0">Todos los spots</h2><input id="q" type="text" placeholder="Buscar spot…" style="max-width:220px" /></div>
     <div class="chips" id="regions">${["Todas", "Favoritos", ...REGIONS].map((r) => `<button class="chip${st.region === r ? " on" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
