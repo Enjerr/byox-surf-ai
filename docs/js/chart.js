@@ -140,5 +140,7 @@ export function hourTooltip(h) {
   const f = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d));
   const d = new Date(h.time + ":00");
   const when = d.toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  return `<b>${when}</b> · <span class="pill" style="background:${h.label?.color}">${f(h.score)} ${h.label?.text || ""}</span> · Olas ${f(h.surfH)} m${h.surfMin != null ? ` (${f(h.surfMin)}–${f(h.surfMax)})` : ""} · Fondo ${f(h.swellH)} m ${f(h.swellT, 0)} s ${dirName(h.swellDir)} · Viento ${f(h.windSpeed, 0)} km/h ${dirName(h.windDirection)} (${h.wind}) · Confianza ${h.conf ?? "—"}%`;
+  const kj = h.energyKJ == null ? "—" : h.energyKJ < 10 ? `${Number(h.energyKJ).toFixed(1)} kJ` : `${Math.round(h.energyKJ)} kJ`;
+  const pwr = h.energyKJ != null ? ` · <span class="pwr-pill" style="background:${h.energyLevel?.grad || "#334155"};color:${h.energyLevel?.textColor || "#fff"}">⚡ ${kj} · ${f(h.period, 0)} s</span>` : "";
+  return `<b>${when}</b> · <span class="pill" style="background:${h.label?.color}">${f(h.score)} ${h.label?.text || ""}</span>${pwr} · Olas ${f(h.surfH)} m${h.surfMin != null ? ` (${f(h.surfMin)}–${f(h.surfMax)})` : ""} · Fondo ${f(h.swellH)} m ${f(h.swellT, 0)} s ${dirName(h.swellDir)} · Viento ${f(h.windSpeed, 0)} km/h ${dirName(h.windDirection)} (${h.wind}) · Confianza ${h.conf ?? "—"}%`;
 }

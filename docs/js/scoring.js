@@ -7,6 +7,37 @@ export const LABELS = [
   { max: 11, range: "8.5–10", text: "Épico", color: "#ef4444", grad: "linear-gradient(135deg,#fda4af 0%,#ef4444 50%,#991b1b 100%)", desc: "Sesión memorable: tamaño ideal, periodo largo y terral." }
 ];
 
+export const ENERGY_LEVELS = [
+  { max: 20, range: "0–19 kJ", text: "Muy baja", color: "#bae6fd", textColor: "#082f49", grad: "linear-gradient(135deg,#e0f2fe 0%,#bae6fd 52%,#7dd3fc 100%)", desc: "Mar muy flojo o casi plano; apenas empuje." },
+  { max: 60, range: "20–59 kJ", text: "Suave", color: "#7dd3fc", textColor: "#082f49", grad: "linear-gradient(135deg,#bae6fd 0%,#38bdf8 52%,#0ea5e9 100%)", desc: "Olas suaves, ideales para iniciación o longboard." },
+  { max: 150, range: "60–149 kJ", text: "Moderada", color: "#0284c7", textColor: "#ffffff", grad: "linear-gradient(135deg,#38bdf8 0%,#0284c7 52%,#0369a1 100%)", desc: "Empuje firme y surfeable; baño clásico de diario." },
+  { max: 350, range: "150–349 kJ", text: "Fuerte", color: "#2563eb", textColor: "#ffffff", grad: "linear-gradient(135deg,#60a5fa 0%,#2563eb 50%,#3730a3 100%)", desc: "Buena pegada y pared; exige remada y técnica." },
+  { max: 800, range: "350–799 kJ", text: "Muy potente", color: "#3730a3", textColor: "#f8fafc", grad: "linear-gradient(135deg,#4f46e5 0%,#3730a3 50%,#1e1b4b 100%)", desc: "Marejada potente con series pesadas; nivel avanzado." },
+  { max: Infinity, range: "≥ 800 kJ", text: "Extrema", color: "#2e1065", textColor: "#f8fafc", grad: "linear-gradient(135deg,#4c1d95 0%,#2e1065 55%,#14082b 100%)", desc: "Energía oceánica muy pesada y peligrosa; expertos." }
+];
+
+export const PERIOD_LEVELS = [
+  { max: 6, range: "< 6 s", text: "Muy corto", color: "#bae6fd", textColor: "#082f49", grad: "linear-gradient(135deg,#e0f2fe 0%,#bae6fd 52%,#7dd3fc 100%)" },
+  { max: 8, range: "6–7 s", text: "Corto", color: "#7dd3fc", textColor: "#082f49", grad: "linear-gradient(135deg,#bae6fd 0%,#38bdf8 52%,#0ea5e9 100%)" },
+  { max: 11, range: "8–10 s", text: "Medio", color: "#0284c7", textColor: "#ffffff", grad: "linear-gradient(135deg,#38bdf8 0%,#0284c7 52%,#0369a1 100%)" },
+  { max: 14, range: "11–13 s", text: "Largo", color: "#2563eb", textColor: "#ffffff", grad: "linear-gradient(135deg,#60a5fa 0%,#2563eb 50%,#3730a3 100%)" },
+  { max: Infinity, range: "≥ 14 s", text: "Muy largo", color: "#2e1065", textColor: "#f8fafc", grad: "linear-gradient(135deg,#4c1d95 0%,#2e1065 55%,#14082b 100%)" }
+];
+
+export function energyLevelFor(kj) {
+  return ENERGY_LEVELS.find((l) => kj < l.max) || ENERGY_LEVELS[ENERGY_LEVELS.length - 1];
+}
+
+export function periodLevelFor(T) {
+  return PERIOD_LEVELS.find((l) => T < l.max) || PERIOD_LEVELS[PERIOD_LEVELS.length - 1];
+}
+
+export function waveEnergyKJ(surfH, period) {
+  if (!ok(surfH) || surfH <= 0) return 0;
+  const T = ok(period) && period > 0 ? period : 6;
+  return Math.round(0.49 * surfH * surfH * T * T * 10) / 10;
+}
+
 export function labelFor(score) {
   return LABELS.find((l) => score < l.max) || LABELS[LABELS.length - 1];
 }
@@ -91,8 +122,8 @@ export function heightQuality(h, spot) {
 
 export function scoreHour(h, spot, opts = {}) {
   const surfH = surfHeight(h, spot, opts.calib ?? 1);
-  if (surfH == null) return { surfH: null, score: null, label: null, wind: windKind(h.windDirection, spot.facing) };
-  const T = ok(h.swellT) ? h.swellT : h.waveT;
+  if (surfH == null) return { surfH: null, score: null, label: null, wind: windKind(h.windDirection, spot.facing), period: null, energyKJ: null, energyLevel: null, periodLevel: null };
+  const T = ok(h.swellT) ? h.swellT : (ok(h.waveT) ? h.waveT : null);
   const hq = heightQuality(surfH, spot);
   const pq = periodQuality(T);
   const wq = windQuality(h.windSpeed, h.windDirection, spot.facing);
@@ -100,7 +131,8 @@ export function scoreHour(h, spot, opts = {}) {
   let score = 10 * Math.pow(hq, 0.9) * (0.45 + 0.55 * pq) * wq * tq;
   if (surfH < 0.25) score = Math.min(score, 0.5);
   score = Math.round(clamp(score, 0, 10) * 10) / 10;
-  return { surfH, score, label: labelFor(score), wind: windKind(h.windDirection, spot.facing), factors: { hq, pq, wq, tq } };
+  const energyKJ = waveEnergyKJ(surfH, T);
+  return { surfH, score, label: labelFor(score), wind: windKind(h.windDirection, spot.facing), period: T, energyKJ, energyLevel: energyLevelFor(energyKJ), periodLevel: ok(T) ? periodLevelFor(T) : null, factors: { hq, pq, wq, tq } };
 }
 
 export function normalizeTide(times, levels) {
