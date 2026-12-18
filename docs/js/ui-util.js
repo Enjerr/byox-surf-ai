@@ -1,6 +1,6 @@
 import { SPOTS, spotById } from "./spots.js";
 import { loadOverview, loadSpotRaw, buildHours, nowIndex } from "./forecast.js";
-import { LABELS } from "./scoring.js";
+import { LABELS, ENERGY_LEVELS, PERIOD_LEVELS } from "./scoring.js";
 import { load, getCalib } from "./store.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -19,15 +19,39 @@ export function scoreBadge(h, big = false) {
   return `<span class="score${big ? " big" : ""}" style="background:${bg}" title="${esc(h?.label?.text || "Sin datos")}">${h?.score == null ? "—" : fmt(h.score)}</span>`;
 }
 
+export function fmtEnergy(kj) {
+  if (kj == null || !Number.isFinite(kj)) return "—";
+  return kj < 10 ? `${Number(kj).toFixed(1)} kJ` : `${Math.round(kj)} kJ`;
+}
+
+export function energyBadge(h) {
+  if (h?.energyKJ == null) return "";
+  const el = h.energyLevel;
+  const pl = h.periodLevel;
+  const eBg = el?.grad || el?.color || "#334155";
+  const eFg = el?.textColor || "#fff";
+  const pBg = pl?.grad || pl?.color || "#334155";
+  const pFg = pl?.textColor || "#fff";
+  return `<span class="pwr-wrap"><span class="pwr-pill" style="background:${eBg};color:${eFg}" title="Energía en rompiente: ${fmtEnergy(h.energyKJ)} (${esc(el?.text || "")})">⚡ ${fmtEnergy(h.energyKJ)}</span>${h.period != null ? `<span class="pwr-pill" style="background:${pBg};color:${pFg}" title="Periodo: ${fmt(h.period, 0)} s (${esc(pl?.text || "")})">⏱ ${fmt(h.period, 0)} s</span>` : ""}</span>`;
+}
+
 export function colorLegendHtml({ open = true } = {}) {
   return `<details class="card legend-card"${open ? " open" : ""}>
-    <summary>🎨 Significado de colores, puntuaciones (0–10) y medallas</summary>
+    <summary>🎨 Significado de colores, puntuaciones (0–10), energía (kJ) y medallas</summary>
     <div class="legend-grid">
       ${LABELS.map((l) => `<div class="legend-item">
         <span class="legend-swatch" style="background:${l.grad}">${esc(l.range)}</span>
         <div><b>${esc(l.text)}</b><div class="small muted">${esc(l.desc)}</div></div>
       </div>`).join("")}
     </div>
+    <div class="legend-sub">⚡ Energía de la ola (kJ) y periodo (s) — claro = menos potencia → oscuro = más potencia</div>
+    <div class="legend-grid">
+      ${ENERGY_LEVELS.map((e) => `<div class="legend-item">
+        <span class="legend-swatch" style="background:${e.grad};color:${e.textColor};text-shadow:${e.textColor === "#082f49" ? "none" : "0 1px 2px rgba(0,0,0,.45)"}">${esc(e.range)}</span>
+        <div><b>${esc(e.text)}</b><div class="small muted">${esc(e.desc)}</div></div>
+      </div>`).join("")}
+    </div>
+    <div class="small muted" style="margin-top:8px">Periodo: ${PERIOD_LEVELS.map((p) => `<span class="pwr-pill" style="background:${p.grad};color:${p.textColor}">${esc(p.range)} ${esc(p.text)}</span>`).join(" ")} · Fórmula: <code>0,49 × H² × T²</code> (altura en rompiente y periodo del swell).</div>
     <div class="small muted" style="margin-top:8px">Flechas de viento: <b style="color:#4ade80">Terral</b> (limpia la ola) · <b style="color:#fbbf24">Lateral</b> · <b style="color:#f87171">De mar</b> (revuelve). Medallas: <span class="medal medal-gold">🥇 Oro</span> <span class="medal medal-silver">🥈 Plata</span> <span class="medal medal-bronze">🥉 Bronce</span> destacan el Top 3 de cada sección.</div>
   </details>`;
 }
