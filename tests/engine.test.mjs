@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LABELS, angDiff, exposure, breakingHeight, windKind, windQuality, scoreHour, tideExtremes, normalizeTide, bestWindows, dirName } from "../docs/js/scoring.js";
+import { LABELS, ENERGY_LEVELS, PERIOD_LEVELS, waveEnergyKJ, energyLevelFor, periodLevelFor, angDiff, exposure, breakingHeight, windKind, windQuality, scoreHour, tideExtremes, normalizeTide, bestWindows, dirName } from "../docs/js/scoring.js";
 import { buildHours, modelSeries, circularMean, nowIndex } from "../docs/js/forecast.js";
 import { extractJson, fuseVerdict, normalizeCam, youtubeId } from "../docs/js/ai.js";
 import { findAlerts } from "../docs/js/alerts.js";
@@ -255,4 +255,26 @@ test("escala de colores metálicos y descripciones de puntuación válida", () =
     assert.match(l.color, /^#[0-9a-f]{6}$/i);
     assert.match(l.grad, /^linear-gradient\(/);
   }
+});
+
+test("energía de la ola (kJ), periodo y escala de color claro a oscuro", () => {
+  assert.equal(waveEnergyKJ(1, 10), 49);
+  assert.equal(waveEnergyKJ(2, 14), 384.2);
+  assert.equal(waveEnergyKJ(0, 12), 0);
+  assert.equal(energyLevelFor(10).text, "Muy baja");
+  assert.equal(energyLevelFor(10).color, "#bae6fd");
+  assert.equal(energyLevelFor(900).text, "Extrema");
+  assert.equal(energyLevelFor(900).color, "#2e1065");
+  assert.equal(periodLevelFor(5).text, "Muy corto");
+  assert.equal(periodLevelFor(15).text, "Muy largo");
+  for (const list of [ENERGY_LEVELS, PERIOD_LEVELS]) {
+    for (const item of list) {
+      assert.ok(item.text && item.range && item.color && item.textColor, item.text);
+      assert.match(item.grad, /^linear-gradient\(/);
+    }
+  }
+  const scored = scoreHour({ swellH: 1.5, swellT: 12, swellDir: 330, windSpeed: 10, windDirection: 170 }, spot);
+  assert.ok(scored.energyKJ > 0);
+  assert.equal(scored.period, 12);
+  assert.ok(scored.energyLevel && scored.periodLevel);
 });
