@@ -2,7 +2,7 @@ import { bestWindows, dirName } from "./scoring.js";
 import { mean, circularMean } from "./forecast.js";
 import { almeriaBriefing } from "./ai.js";
 import { load, update, toggleFavorite, logAi } from "./store.js";
-import { $, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel, settings, timeAgo } from "./ui-util.js";
+import { $, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel, settings, timeAgo, energyBadge } from "./ui-util.js";
 
 export function detectAlmeriaRegime(entries) {
   const hs = entries.map((e) => e.hours[e.nowIdx]).filter((h) => h && h.windSpeed != null && h.windDirection != null);
@@ -64,9 +64,10 @@ function spotCard(e, fav) {
     </div>
     <div class="row small">
       <span><b>${fmt(h?.surfH)} m</b> olas</span>
-      <span class="muted">${fmt(h?.swellT, 0)} s ${dirName(h?.swellDir)}</span>
+      <span class="muted">${dirName(h?.swellDir)}</span>
       <span>${windArrow(h?.windDirection, 13)} ${fmt(h?.windSpeed, 0)} km/h <span class="muted">${esc(h?.wind || "")}</span></span>
     </div>
+    ${energyBadge(h)}
     <div class="small muted">Mar ideal: <b style="color:#e6f1fb">${esc(e.spot.bestSwell || "—")}</b> · Viento: <b style="color:#e6f1fb">${esc(e.spot.bestWind || "—")}</b></div>
     <div class="bar" title="Mejor puntuación diaria (7 días)">${days.map((d) => `<i style="background:${d.best.label.color}" title="${dayLabel(d.date)}: ${fmt(d.best.score)}"></i>`).join("")}</div>
     <div class="small muted">${w ? `Ventana 72 h: <b style="color:#e6f1fb">${dayLabel(w.start)} ${w.start.slice(11, 16)}–${w.end.slice(11, 16)}</b> (${w.avg}/10)` : "Sin ventanas ≥4/10 en 72 h"}</div>
@@ -141,7 +142,7 @@ export async function renderAlmeria(view) {
         </div>
       </div>
       <div class="tbl-wrap"><table class="cmp">
-        <thead><tr><th>Spot</th><th>Vertiente</th><th>Nota</th><th>Olas</th><th>Fondo</th><th>Viento</th><th>Próx. ventana 72 h</th></tr></thead>
+        <thead><tr><th>Spot</th><th>Vertiente</th><th>Nota</th><th>Olas</th><th>Energía / T</th><th>Fondo</th><th>Viento</th><th>Próx. ventana 72 h</th></tr></thead>
         <tbody id="alm-rows"></tbody>
       </table></div>
     </section>
@@ -164,6 +165,7 @@ export async function renderAlmeria(view) {
         <td class="muted">${esc(e.spot.zone)}</td>
         <td><span class="pill" style="background:${h?.label?.color || "#334155"};border:0;color:#fff">${fmt(h?.score)}</span></td>
         <td><b>${fmt(h?.surfH)} m</b></td>
+        <td>${energyBadge(h)}</td>
         <td class="muted">${fmt(h?.swellH)} m · ${fmt(h?.swellT, 0)} s ${dirName(h?.swellDir)}</td>
         <td>${windArrow(h?.windDirection, 13)} ${fmt(h?.windSpeed, 0)} km/h <span class="muted">${esc(h?.wind || "")}</span></td>
         <td class="muted">${w ? `${dayLabel(w.start)} ${w.start.slice(11, 16)} (${w.avg})` : "—"}</td>
