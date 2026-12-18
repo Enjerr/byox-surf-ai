@@ -5,7 +5,7 @@ import { drawChart, hourAt, hourTooltip } from "./chart.js";
 import { renderAiPanel } from "./ui-ai.js";
 import { confirmSpotWaves, submitPrediction, getWallet, getUserKey } from "./crypto.js";
 import { syncAccountWithCloud } from "./cloud-sync.js";
-import { $, esc, fmt, scoreBadge, windArrow, getSpot, invalidate, dailySummary, dayLabel, timeAgo } from "./ui-util.js";
+import { $, esc, fmt, fmtEnergy, scoreBadge, windArrow, getSpot, invalidate, dailySummary, dayLabel, timeAgo } from "./ui-util.js";
 
 export async function renderSpot(view, id) {
   view.innerHTML = `<div class="loading">Descargando 3 modelos de oleaje y 4 de viento…</div>`;
@@ -40,6 +40,7 @@ function draw(view, e) {
         <div class="muted small">${h ? new Date(h.time + ":00").toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" }) : ""} · Confianza ${h?.conf ?? "—"}% (${h?.models ?? 0} modelos)</div></div></div>
       <div class="kv" style="margin-top:12px">
         <div><b>${fmt(h?.surfH)} m</b><span>Olas en rompiente${h?.surfMin != null ? ` (${fmt(h.surfMin)}–${fmt(h.surfMax)})` : ""}</span></div>
+        <div class="kv-energy" style="background:${h?.energyLevel?.grad || "var(--bg2)"};color:${h?.energyLevel?.textColor || "var(--text)"}"><b>⚡ ${fmtEnergy(h?.energyKJ)} · ${fmt(h?.period, 0)} s</b><span>Energía ${esc(h?.energyLevel?.text || "—")} · periodo ${esc(h?.periodLevel?.text || "—")}</span></div>
         <div><b>${fmt(h?.swellH)} m · ${fmt(h?.swellT, 0)} s</b><span>Mar de fondo ${dirName(h?.swellDir)} ${fmt(h?.swellDir, 0)}°</span></div>
         <div><b>${windArrow(h?.windDirection)} ${fmt(h?.windSpeed, 0)} km/h</b><span>Viento ${dirName(h?.windDirection)} · ${esc(h?.wind)} · rachas ${fmt(h?.gust, 0)}</span></div>
         <div><b>${fmt(h?.windH)} m</b><span>Mar de viento</span></div>
