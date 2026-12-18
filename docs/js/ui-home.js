@@ -2,7 +2,7 @@ import { REGIONS, SPOTS } from "./spots.js";
 import { dirName } from "./scoring.js";
 import { load, update, toggleFavorite } from "./store.js";
 import { haversineKm, formatDistance, nextWindow, rankSpotsWithMedals, selectNearbySpots, requestUserLocation } from "./geo.js";
-import { $, $$, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel, colorLegendHtml } from "./ui-util.js";
+import { $, $$, esc, fmt, scoreBadge, windArrow, getOverview, dailySummary, dayLabel, colorLegendHtml, energyBadge } from "./ui-util.js";
 
 function distFor(spot, loc) {
   return loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lon)
@@ -31,9 +31,10 @@ function card(entry, fav, { medal = null, distanceKm = null, window72 = null } =
     </div>
     <div class="row small">
       <span><b>${fmt(h?.surfH)} m</b> olas</span>
-      <span class="muted">${fmt(h?.swellT, 0)} s ${dirName(h?.swellDir)}</span>
+      <span class="muted">${dirName(h?.swellDir)}</span>
       <span>${windArrow(h?.windDirection, 13)} ${fmt(h?.windSpeed, 0)} km/h <span class="muted">${esc(h?.wind || "")}</span></span>
     </div>
+    ${energyBadge(h)}
     <div class="bar" title="Mejor puntuación diaria (7 días)">${days.map((d) => `<i style="background:${d.best.label.color}" title="${dayLabel(d.date)}: ${fmt(d.best.score)}"></i>`).join("")}</div>
     <div class="small muted">${w ? `Próxima ventana: <b style="color:#e6f1fb">${dayLabel(w.start)} ${w.start.slice(11, 16)}–${w.end.slice(11, 16)}</b> (${w.avg}/10)` : "Sin ventanas buenas en 72 h"}</div>
   </a>`;
@@ -52,6 +53,7 @@ function topSpainCard(ranked, fav, loc) {
       <div class="grow"><h3>${esc(entry.spot.name)}</h3><div class="muted small">${esc(entry.spot.region)} · ${sub}</div></div>
       <button class="btn small fav" data-fav="${entry.spot.id}" aria-label="Favorito">${fav ? "★" : "☆"}</button>
     </div>
+    ${energyBadge(h)}
   </a>`;
 }
 
