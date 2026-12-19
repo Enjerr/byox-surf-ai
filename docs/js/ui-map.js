@@ -1,15 +1,25 @@
 import { loadGrid, localHourString } from "./forecast.js";
+import { waveEnergyKJ } from "./scoring.js";
 import { load, update } from "./store.js";
-import { $, esc, fmt, getOverview } from "./ui-util.js";
+import { $, esc, fmt, fmtEnergy, getOverview } from "./ui-util.js";
 
 const WAVE_STOPS = [[0, "#1e3a8a"], [0.5, "#2563eb"], [1, "#06b6d4"], [1.5, "#10b981"], [2, "#84cc16"], [3, "#eab308"], [4, "#f97316"], [5, "#ef4444"], [7, "#a21caf"]];
 const WIND_STOPS = [[0, "#1e3a8a"], [10, "#2563eb"], [20, "#06b6d4"], [30, "#10b981"], [40, "#eab308"], [55, "#f97316"], [70, "#ef4444"], [90, "#a21caf"]];
+const ENERGY_STOPS = [[0, "#bae6fd"], [20, "#7dd3fc"], [60, "#0284c7"], [150, "#2563eb"], [350, "#3730a3"], [800, "#2e1065"]];
+const PERIOD_STOPS = [[0, "#bae6fd"], [6, "#7dd3fc"], [8, "#0284c7"], [11, "#2563eb"], [14, "#2e1065"]];
 
 const BASE_LAYERS = {
-  streets: ["https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", "© OpenStreetMap · © CARTO"],
-  sat: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "Tiles © Esri"],
-  dark: ["https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", "© OpenStreetMap · © CARTO"]
+  streets: [["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", 18, "Tiles © Esri"]],
+  sat: [["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", 18, "Tiles © Esri"]],
+  dark: [
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", 16, "Tiles © Esri"],
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", 16, ""]
+  ]
 };
+
+function makeBaseGroup(key) {
+  return L.layerGroup(BASE_LAYERS[key].map(([url, maxZoom, attribution]) => L.tileLayer(url, { maxZoom, attribution })));
+}
 
 export function gridPoints() {
   const pts = [];
@@ -29,6 +39,13 @@ function shift(t, fromOff, toOff) {
   return new Date(Date.parse(t + ":00Z") - fromOff * 1000 + toOff * 1000).toISOString().slice(0, 16);
 }
 
+function stopsForLayer(layer) {
+  if (layer === "wind") return [WIND_STOPS, "km/h"];
+  if (layer === "energy") return [ENERGY_STOPS, "kJ"];
+  if (layer === "period") return [PERIOD_STOPS, "s"];
+  return [WAVE_STOPS, "m"];
+}
+
 export async function renderMap(view) {
   const st = load();
   const baseKey = BASE_LAYERS[st.mapStyle] ? st.mapStyle : "streets";
@@ -36,6 +53,8 @@ export async function renderMap(view) {
     <div class="map-ctrl">
       <div class="chips">
         <button class="chip on" data-layer="wave">🌊 Olas</button>
+        <button class="chip" data-layer="energy">⚡ Energía</button>
+        <button class="chip" data-layer="period">⏱ Periodo</button>
         <button class="chip" data-layer="wind">💨 Viento</button>
       </div>
       <div class="chips">
@@ -47,14 +66,14 @@ export async function renderMap(view) {
       <input type="range" id="t" min="0" max="0" value="0" aria-label="Hora" disabled />
       <b id="t-label" class="small" style="min-width:160px">Cargando capa marina…</b>
     </div>
-    <div class="row" style="margin-bottom:8px"><div class="legend" id="legend"></div><span class="small muted">Sin API Key · Toca un spot para ver previsión y cámaras.</span></div>
+    <div class="row" style="margin-bottom:8px"><div class="legend" id="legend"></div><span class="small muted">Mapas Esri sin API Key · Toca un spot para ver previsión y cámaras.</span></div>
     <div id="map"></div>`;
   if (!globalThis.L) {
     $("#map", view).innerHTML = `<div class="empty">No se pudo cargar el mapa (sin conexión).</div>`;
     return;
   }
   const map = L.map($("#map", view), { zoomControl: true, worldCopyJump: false }).setView([39.5, -5.5], 6);
-  let tileLayer = L.tileLayer(BASE_LAYERS[baseKey][0], { maxZoom: 18, attribution: BASE_LAYERS[baseKey][1] }).addTo(map);
+  let tileLayer = makeBaseGroup(baseKey).addTo(map);
   const gridLayer = L.layerGroup().addTo(map);
   const spotLayer = L.layerGroup().addTo(map);
   let layer = "wave";
@@ -63,8 +82,8 @@ export async function renderMap(view) {
   let timer = null;
   const slider = $("#t", view);
   const legend = () => {
-    const stops = layer === "wave" ? WAVE_STOPS : WIND_STOPS;
-    $("#legend", view).innerHTML = stops.map(([t, c]) => `<span><i style="background:${c}"></i><br>${t}</span>`).join("") + `<span>&nbsp;${layer === "wave" ? "m" : "km/h"}</span>`;
+    const [stops, unit] = stopsForLayer(layer);
+    $("#legend", view).innerHTML = stops.map(([t, c]) => `<span><i style="background:${c}"></i><br>${t}</span>`).join("") + `<span>&nbsp;${unit}</span>`;
   };
   const paintSpots = (t, gridOff) => {
     spotLayer.clearLayers();
@@ -72,7 +91,7 @@ export async function renderMap(view) {
       const h = t ? (e.hours.find((x) => x.time === shift(t, gridOff, e.offset)) || e.hours[e.nowIdx]) : e.hours[e.nowIdx];
       const icon = L.divIcon({ className: "", html: `<div class="mk" style="background:${h?.label?.color || "#334155"}">${h?.score == null ? "–" : Math.round(h.score)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
       L.marker([e.spot.lat, e.spot.lon], { icon, zIndexOffset: 1000 })
-        .bindPopup(`<b>${esc(e.spot.name)}</b><br>${fmt(h?.surfH)} m · ${fmt(h?.score)}/10 ${esc(h?.label?.text || "")}<br>Viento ${fmt(h?.windSpeed, 0)} km/h (${esc(h?.wind || "")})<br><a href="#/spot/${e.spot.id}">Ver previsión →</a>`)
+        .bindPopup(`<b>${esc(e.spot.name)}</b><br>${fmt(h?.surfH)} m · ${fmt(h?.score)}/10 ${esc(h?.label?.text || "")}<br>⚡ ${fmtEnergy(h?.energyKJ)} · ⏱ ${fmt(h?.period, 0)} s<br>Viento ${fmt(h?.windSpeed, 0)} km/h (${esc(h?.wind || "")})<br><a href="#/spot/${e.spot.id}">Ver previsión →</a>`)
         .addTo(spotLayer);
     }
   };
@@ -82,15 +101,17 @@ export async function renderMap(view) {
     const t = grid.time[i];
     $("#t-label", view).textContent = t ? new Date(t + ":00").toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " (peninsular)" : "";
     gridLayer.clearLayers();
+    const [stops] = stopsForLayer(layer);
     for (const p of grid.points) {
-      const v = layer === "wave" ? p.h[i] : p.ws[i];
-      const d = layer === "wave" ? p.d[i] : p.wd[i];
+      const v = layer === "wind" ? p.ws[i] : layer === "period" ? p.t[i] : layer === "energy" ? (p.h[i] != null ? waveEnergyKJ(p.h[i], p.t[i]) : null) : p.h[i];
+      const d = layer === "wind" ? p.wd[i] : p.d[i];
       if (v == null) continue;
-      const col = colorFor(v, layer === "wave" ? WAVE_STOPS : WIND_STOPS);
-      L.rectangle([[p.lat - 0.5, p.lon - 0.5], [p.lat + 0.5, p.lon + 0.5]], { stroke: false, fillColor: col, fillOpacity: 0.44, interactive: false }).addTo(gridLayer);
+      const col = colorFor(v, stops);
+      L.rectangle([[p.lat - 0.5, p.lon - 0.5], [p.lat + 0.5, p.lon + 0.5]], { stroke: false, fillColor: col, fillOpacity: layer === "energy" || layer === "period" ? 0.52 : 0.44, interactive: false }).addTo(gridLayer);
       if (d != null) {
         const icon = L.divIcon({ className: "", html: `<div class="ga" style="transform:rotate(${(d + 180) % 360}deg)">⬆</div>`, iconSize: [14, 14], iconAnchor: [7, 7] });
-        L.marker([p.lat, p.lon], { icon, interactive: true, keyboard: false }).bindTooltip(layer === "wave" ? `${fmt(v)} m · ${fmt(p.t[i], 0)} s` : `${fmt(v, 0)} km/h`).addTo(gridLayer);
+        const tip = layer === "wind" ? `${fmt(v, 0)} km/h` : layer === "energy" ? `⚡ ${fmtEnergy(v)} · ${fmt(p.t[i], 0)} s` : layer === "period" ? `⏱ ${fmt(v, 0)} s · ${fmt(p.h[i])} m` : `${fmt(v)} m · ${fmt(p.t[i], 0)} s`;
+        L.marker([p.lat, p.lon], { icon, interactive: true, keyboard: false }).bindTooltip(tip).addTo(gridLayer);
       }
     }
     paintSpots(t, grid.offset);
@@ -110,7 +131,7 @@ export async function renderMap(view) {
       update({ mapStyle: k });
       view.querySelectorAll("[data-base]").forEach((x) => x.classList.toggle("on", x === b));
       map.removeLayer(tileLayer);
-      tileLayer = L.tileLayer(BASE_LAYERS[k][0], { maxZoom: 18, attribution: BASE_LAYERS[k][1] }).addTo(map);
+      tileLayer = makeBaseGroup(k).addTo(map);
     };
   });
   slider.oninput = paint;
