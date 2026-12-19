@@ -2,8 +2,8 @@ import { SPOTS, spotById } from "./js/spots.js";
 import { buildHours, nowIndex } from "./js/forecast.js";
 import { findAlerts, alertText } from "./js/alerts.js";
 
-const VERSION = "surfai-v8";
-const SHELL = ["./", "./index.html", "./css/app.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./js/app.js", "./js/auth.js", "./js/cloud-sync.js", "./js/crypto.js", "./js/geo.js", "./js/spots.js", "./js/scoring.js", "./js/forecast.js", "./js/store.js", "./js/ai.js", "./js/alerts.js", "./js/chart.js", "./js/ui-util.js", "./js/ui-home.js", "./js/ui-almeria.js", "./js/ui-spot.js", "./js/ui-ai.js", "./js/ui-map.js", "./js/ui-wallet.js", "./js/ui-settings.js"];
+const VERSION = "surfai-v9";
+const SHELL = ["./", "./index.html", "./css/app.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./js/app.js", "./js/auth.js", "./js/cloud-sync.js", "./js/crypto.js", "./js/geo.js", "./js/spots.js", "./js/scoring.js", "./js/forecast.js", "./js/store.js", "./js/ai.js", "./js/alerts.js", "./js/chart.js", "./js/ui-guides.js", "./js/ui-util.js", "./js/ui-home.js", "./js/ui-almeria.js", "./js/ui-spot.js", "./js/ui-ai.js", "./js/ui-map.js", "./js/ui-wallet.js", "./js/ui-settings.js"];
 const CDN = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 
 self.addEventListener("install", (ev) => {
@@ -16,7 +16,14 @@ self.addEventListener("install", (ev) => {
 });
 
 self.addEventListener("activate", (ev) => {
-  ev.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== "surfai-data" && k !== "surfai-config").map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  ev.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== VERSION && k !== "surfai-data" && k !== "surfai-config").map((k) => caches.delete(k)));
+    const dataCache = await caches.open("surfai-data");
+    const reqs = await dataCache.keys();
+    await Promise.all(reqs.filter((r) => r.url.includes("cartocdn.com")).map((r) => dataCache.delete(r)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (ev) => {
@@ -34,7 +41,7 @@ self.addEventListener("fetch", (ev) => {
     );
     return;
   }
-  if (url.hostname.includes("basemaps.cartocdn.com") || url.hostname.includes("arcgisonline.com") || url.hostname === "unpkg.com") {
+  if (url.hostname.includes("arcgisonline.com") || url.hostname === "unpkg.com") {
     ev.respondWith(
       caches.open("surfai-data").then(async (c) => {
         const hit = await c.match(req);
