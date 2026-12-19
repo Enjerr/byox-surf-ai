@@ -179,7 +179,8 @@ export async function renderAlmeria(view) {
 
   if (globalThis.L) {
     const map = L.map($("#alm-map", view), { zoomControl: true }).setView([36.90, -2.30], 9);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 14, attribution: "© OpenStreetMap · © CARTO" }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
     for (const e of entries) {
       const h = e.hours[e.nowIdx];
       const icon = L.divIcon({ className: "", html: `<div class="mk" style="background:${h?.label?.color || "#334155"}">${h?.score == null ? "–" : Math.round(h.score)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
