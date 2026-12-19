@@ -9,6 +9,7 @@ import { detectAlmeriaRegime } from "../docs/js/ui-almeria.js";
 import { _reset } from "../docs/js/store.js";
 import { ensureWallet, claimLoginAndDaily, confirmSpotWaves, submitPrediction, verifyLedger, buildNeobankExport, adminAdjustWallet } from "../docs/js/crypto.js";
 import { haversineKm, rankSpotsWithMedals, selectNearbySpots } from "../docs/js/geo.js";
+import { METRIC_TABS, renderSpotBottomMenu, chartGuideHtml } from "../docs/js/ui-guides.js";
 
 const spot = spotById("zarautz");
 
@@ -277,4 +278,17 @@ test("energía de la ola (kJ), periodo y escala de color claro a oscuro", () => 
   assert.ok(scored.energyKJ > 0);
   assert.equal(scored.period, 12);
   assert.ok(scored.energyLevel && scored.periodLevel);
+});
+
+test("guía de velas y menú inferior de métricas del spot", () => {
+  const guide = chartGuideHtml();
+  for (const term of ["Velas y mechas", "Mar de fondo", "Mar de viento", "Energía (kJ)", "Periodo (s)", "Viento", "Marea"]) {
+    assert.ok(guide.includes(term), term);
+  }
+  const { marine, ens, weather } = fixture();
+  const hours = buildHours(spot, marine, ens, weather);
+  for (const t of METRIC_TABS) {
+    const html = renderSpotBottomMenu(hours, 12, t.id);
+    assert.ok(html.includes("data-hidx="), t.id);
+  }
 });
